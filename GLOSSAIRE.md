@@ -349,11 +349,11 @@ Une projection dessine une Terre ronde sur un écran plat ; ici, la carte garde 
 - **Piège :** Pourquoi pas une carte plate classique ?
 - **Réponse :** La projection plate la plus courante sur le web, Mercator, agrandit beaucoup le nord. Le globe évite de croire que la Norvège est géante.
 
-### Image satellite de fond (Blue Marble)
-Une image de la Terre faite par la NASA avec des photos de satellite de 2004, sans nuages, posée sous mes points.
-- **Où :** `satellite.py` (`NASA`, `lire_les_niveaux`), `satellite.js` (`LUMIERE`, `couches`)
+### Image satellite de fond (Blue Marble et Black Marble)
+Une image de la Terre faite par la NASA avec des photos de satellite, sans nuages, posée sous mes points : de jour (2004) ou de nuit (2016).
+- **Où :** `satellite.py` (`FONDS`, `teinter`, `lire_les_niveaux`), `satellite.js` (`FONDS`, `couches`)
 - **Piège :** On voit donc tes bateaux sur l'image satellite ?
-- **Réponse :** Non. Un pixel fait environ 500 m et l'image a vingt ans : c'est un décor. Les navires viennent d'une autre image, celle du radar Sentinel-1.
+- **Réponse :** Non. Un pixel fait environ 500 m et l'image a au moins dix ans : c'est un décor. De nuit, les lumières dorées sont des villes. Les navires viennent d'une autre image, celle du radar Sentinel-1.
 
 ### Tuile
 Un petit carré d'une grande image, pour ne charger que le morceau de Terre qu'on regarde.
@@ -1004,6 +1004,60 @@ Zéro veut dire « j'ai regardé et je n'ai rien vu » ; sans passage du satelli
 - **Où :** `detroits.js` (`pasVu`), `detroits.py` (`part_regardee`)
 - **Piège :** Le 24 novembre, combien de détections à Bab-el-Mandeb ?
 - **Réponse :** Je ne sais pas : le satellite n'y est pas passé. Écrire zéro ferait croire que le détroit était vide. La fiche donne donc les jours où il est passé.
+
+### Distance à vol d'oiseau (haversine)
+La distance la plus courte entre deux points sur une boule, en suivant sa surface.
+- **Où :** `ports.py` (`distances_km`, `RAYON_KM`)
+- **Piège :** Pourquoi ne pas utiliser Pythagore avec les latitudes et les longitudes ?
+- **Réponse :** Un degré de longitude fait 111 km à l'équateur mais 56 km à Saint-Pétersbourg. Avec Pythagore, mon cercle de 50 km serait une ellipse, et plus fausse au nord.
+
+### Port presque vide
+Un grand port où ces données ne montrent presque rien, parce qu'elles s'arrêtent à 1 km des côtes.
+- **Où :** `ports.toml`, `ports.js` (`PEU`, `texteDuPort`), `ports.py` (`part_mer`)
+- **Piège :** Zéro détection à Saint-Pétersbourg en 12 jours : le port est fermé ?
+- **Réponse :** Non. Le satellite est passé 6 jours, mais les navires à quai ou dans un chenal étroit ne sont pas dans ces données. La fiche le dit à côté du nombre.
+
+### Base de lancement
+L'endroit d'où partent des fusées qui mettent des satellites en orbite.
+- **Où :** `bases.py` (`exporter`, `garder`), `bases.js` (`lienDeLaBase`)
+- **Piège :** Tu as recompté toi-même les tirs de Plessetsk ?
+- **Réponse :** Pas ici. Orbitarium les compte avec le catalogue GCAT de Jonathan McDowell, et Panoptès lit son résultat. Deux calculs du même nombre finiraient par ne plus être d'accord.
+
+### Fréquentation par passage
+Le nombre de cargos vus dans une case, divisé par le nombre de fois où le satellite l'a regardée.
+- **Où :** `routes.py` (`frequentation`, `fois_regardee`)
+- **Piège :** Pourquoi ne pas simplement compter les cargos de chaque case ?
+- **Réponse :** Le satellite regarde certaines bandes de mer bien plus souvent. Sans diviser, je dessinerais ses passages au lieu des routes. Un test vérifie ce cas.
+
+### Flou gaussien
+Chaque point devient une petite tache douce, plus forte au centre, et les taches voisines s'additionnent.
+- **Où :** `routes.py` (`adoucir`, `FLOU_KM`)
+- **Piège :** Flouter, ce n'est pas perdre de la précision ?
+- **Réponse :** Si, et c'est voulu : deux cargos d'une même route ne passent pas au même mètre. Une route est donc connue à une dizaine de kilomètres près, et c'est pour ça que la traînée s'élargit quand on zoome.
+
+### Crête
+La ligne qui suit le sommet d'une bosse allongée, comme en haut d'une chaîne de montagnes.
+- **Où :** `routes.py` (`cretes`, `SURE`, `VISIBLE`)
+- **Piège :** Pourquoi ne pas garder toutes les cases où il y a beaucoup de cargos ?
+- **Réponse :** Ça donnerait de grosses taches près des ports et rien au large. Une crête se voit même si elle est basse, du moment qu'il y a moins de monde de chaque côté.
+
+### Amincissement
+Réduire un trait épais à une seule case de large, sans le couper.
+- **Où :** `routes.py` (`amincir`, `suivre`)
+- **Piège :** Pourquoi ne pas prendre simplement la case du milieu ?
+- **Réponse :** Dans un virage ou un croisement, le milieu n'est pas évident. La méthode de Zhang et Suen (1984) enlève les bords petit à petit, tant que le trait reste d'un seul morceau.
+
+### Essai sur d'autres jours
+Calculer avec une partie des jours, puis vérifier avec ceux qu'on a laissés de côté.
+- **Où :** `routes.py` (`verifier`, `loin_de_tout`)
+- **Piège :** 39 % seulement des cargos sont près d'une route : tes routes sont donc mauvaises ?
+- **Réponse :** Il faut comparer au hasard, qui donne 5 %. Beaucoup de cargos vont vers de petits ports, hors des grandes routes. Mais j'ai choisi mes réglages en regardant ce score : il est un peu flatteur.
+
+### Place réservée
+Une image invisible posée sur chaque bateau, pour que les noms de lieux s'en écartent.
+- **Où :** `bateaux.js` (`place`, `COUCHE_PLACE`), `jours.js` (`COUCHE_PLACE`), `carte.js` (`placeDesBateaux`)
+- **Piège :** Et quand 12 jours sont affichés ensemble ?
+- **Réponse :** La mer est si pleine que presque aucun nom ne trouverait de place, et le calcul serait lourd. Les noms restent alors dessinés sous les points : ils peuvent être cachés par un bateau, jamais l'inverse.
 
 ### Incident de câble
 Un câble posé au fond de la mer, abîmé ou coupé, dont on a parlé publiquement.

@@ -210,6 +210,50 @@ l'état de l'enquête et deux ou trois sources, d'au moins deux éditeurs diffé
   fiche s'ouvre, les bateaux, la mer pas regardée et les passages disparaissent.
 - **« Résultat inconnu » veut dire que je n'ai rien trouvé**, pas que l'enquête est finie. La liste n'est peut-être pas complète.
 
+### Vingt-deux grands ports
+
+```bash
+.venv/bin/python -m panoptes.ports   # après navires_jours, quelques secondes
+```
+
+Un petit point et un nom, sous les bateaux. La fiche donne le pays, une phrase avec sa source, et le nombre de détections à moins
+de 50 km pendant les 12 jours. Tout est écrit dans [zones/ports.toml](zones/ports.toml).
+
+- **Un petit nombre ne veut pas dire « pas de bateaux ».** Ces données s'arrêtent à 1 km des côtes : les navires à quai n'y sont
+  pas. Saint-Pétersbourg donne 0 et Odessa 1. Hambourg est sur un fleuve : 1 % seulement de son cercle est de la mer.
+- **Ne pas comparer deux ports** : le satellite a regardé Djeddah 2 jours, et Le Pirée 4 jours. La fiche donne ce nombre.
+- **Ne pas les additionner** : Rotterdam et Anvers sont à 68 km, leurs cercles se recouvrent.
+
+### Douze bases de lancement
+
+```bash
+.venv/bin/python -m panoptes.bases   # une seconde, lit le fichier en ligne d'Orbitarium
+```
+
+Celles d'Orbitarium qui tombent dans la zone. « Voir ses satellites » ouvre Orbitarium sur cette base. S'il n'en reste aucun en
+orbite, le bouton dit « Voir ses tirs ».
+
+### Les routes des cargos
+
+```bash
+.venv/bin/python -m panoptes.routes   # après navires_jours, 5 secondes
+```
+
+Des traînées discrètes, éteintes au départ. Elles sont calculées avec 21 153 détections de cargos : je compte les cargos par cases
+de 5 km, je divise par le nombre de passages du satellite, je floute, puis je suis les crêtes.
+
+- **Testé avec d'autres jours.** Je trace les routes avec un jour sur deux : 39 % des cargos des autres jours sont à moins de 15 km
+  d'une route, contre 5 % pour des points jetés au hasard dans la mer regardée.
+- **J'ai essayé plusieurs réglages en regardant cette mesure et la carte.** Elle est donc un peu flatteuse : un vrai examen
+  demanderait des jours que je n'ai jamais utilisés.
+- **Ce n'est pas une carte officielle.** 61 % des cargos ne sont pas près d'une route tracée, et il en manque là où peu ont été vus,
+  comme en mer Rouge.
+
+### Les noms ne cachent jamais un bateau
+
+Tous les noms de lieux sont dessinés **sous** les bateaux. Avec un seul jour à l'écran, chaque bateau réserve aussi sa place : un nom
+se décale ou attend qu'on zoome. `tests/test_carte.py` vérifie l'ordre des couches.
+
 ## Mes détections radar
 
 C'est la partie faite par Panoptès lui-même : il cherche les navires dans une image du satellite Sentinel-1,
@@ -659,7 +703,7 @@ La démo raconte un des 702 tests de la vérification : un cargo de 120 m, le 29
 ## Ouvrir la carte
 
 ```bash
-.venv/bin/python -m panoptes.satellite     # une seule fois : l'image satellite du fond, 13 Mo, environ 2 min
+.venv/bin/python -m panoptes.satellite nuit   # une seule fois : l'image de la Terre du fond, 5 Mo, environ 2 min
 .venv/bin/python -m panoptes.carte_exporter 2026-11-24
 .venv/bin/python -m panoptes.serveur
 ```
@@ -670,13 +714,15 @@ lance à la première visite seulement ; « Voir la démo » la relance. En vena
 
 - `carte_exporter` prépare les fichiers du navigateur dans `data/web/` : un fichier d'avions par heure,
   les câbles, le fond de carte et les zones grises.
-- `satellite` prépare le fond : la « Blue Marble » de la NASA, la même Terre que dans Orbitarium, coupée en 581 petites images.
-  C'est un décor de 2004 : aucun navire n'y est repéré. Sans lui, la carte montre les continents dessinés.
+- `satellite` prépare le fond, la même Terre que dans Orbitarium, coupée en 581 petites images : `nuit` pour la « Black Marble » de
+  la NASA (2016), avec les lumières des villes, pâlies pour ne pas ressembler aux points orange. `jour` prépare l'ancien fond, la
+  « Blue Marble » de 2004 (13 Mo) : ajouter `?fond=jour` à l'adresse pour le revoir. C'est un décor : aucun navire n'y est repéré.
+  Sans lui, la carte montre les continents dessinés.
 - Les crédits sont repliés derrière le bouton « i », pour ne pas cacher la carte sur un téléphone. Les sources restent écrites
   dans « Tout voir » et dans « Sources et limites ».
 - Une case de 1° est **grise** si des avions y ont été captés pendant moins de 10 minutes dans la journée.
   Pas de données ne veut pas dire qu'il ne se passe rien.
-- La page est dans `web/` : `carte.js` dessine le globe, `satellite.js` pose l'image de la Terre, `bateaux.js` les points bleus et orange, `jours.js` la lecture jour par jour, `detroits.js` les 7 passages, `incidents.js` les câbles abîmés, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
+- La page est dans `web/` : `carte.js` dessine le globe, `satellite.js` pose l'image de la Terre, `bateaux.js` les points bleus et orange, `jours.js` la lecture jour par jour, `detroits.js` les 7 passages, `incidents.js` les câbles abîmés, `ports.js` les ports, `bases.js` les bases de lancement, `routes.js` les routes des cargos, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
   téléphone, `fiche.js` écrit la fiche d'un point, `frise.js` gère l'heure, `avions.js` relit les avions.
 - En haut, « Espace | Mer » passe à [Orbitarium](https://github.com/louis75aubin-prog/orbitarium). Les deux sites forment une seule
   appli, avec une seule icône. `web/js/passage.js` et `web/passage.css` sont **les mêmes fichiers dans les deux dépôts** : une
@@ -695,7 +741,7 @@ lance à la première visite seulement ; « Voir la démo » la relance. En vena
 .venv/bin/python -m panoptes.site_preparer --depot    # vérifie les fichiers du dépôt et tout son historique
 ```
 
-Le code va dans Git. Les données préparées (35 Mo) n'y vont **jamais** : elles sont jointes à une « release » GitHub, et
+Le code va dans Git. Les données préparées (41 Mo) n'y vont **jamais** : elles sont jointes à une « release » GitHub, et
 `.github/workflows/publier.yml` assemble les deux. Le programme refuse de continuer s'il trouve :
 
 - une clé, un jeton, un lien signé, une adresse mail ou un chemin de l'ordinateur ;
@@ -737,8 +783,10 @@ Pour changer les données plus tard : `gh release upload donnees data/publicatio
 | [© les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright) | câbles, trait de côte, éoliennes, ponts, routes | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | [xView3-SAR](https://iuu.xview.us/), [Paolo et al., 2022](https://arxiv.org/abs/2206.00897) | étiquettes du match de l'IA | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non commercial |
 | [Marine Regions](https://www.marineregions.org/), Flanders Marine Institute | limites des eaux masquées | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Wikidata](https://www.wikidata.org/) | position des ports | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), domaine public |
+| [GCAT](https://planet4589.org/space/gcat/), Jonathan McDowell, repris d'Orbitarium | bases de lancement | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Natural Earth](https://www.naturalearthdata.com/) | terres, si l'image satellite manque | domaine public |
-| [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), Blue Marble: Next Generation, servie par GIBS | image satellite du fond | utilisation libre, source citée |
+| [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), « Black Marble » (2016) et « Blue Marble: Next Generation » (2004), servies par GIBS | images satellite du fond | utilisation libre, source citée |
 
 Chaque fichier de données est accompagné d'une fiche `source.json` : origine, licence, date
 et modifications faites.

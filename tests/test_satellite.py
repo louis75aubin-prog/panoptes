@@ -10,7 +10,7 @@ import pytest
 from panoptes import config, satellite
 
 NIVEAUX = satellite.lire_les_niveaux()
-DOSSIER = config.DONNEES / "web" / "fond" / "satellite"
+FOND = config.DONNEES / "web" / "fond"
 
 
 def test_la_place_sur_la_carte_du_web():
@@ -38,18 +38,27 @@ def test_quatre_tuiles_de_la_nasa_en_font_une():
 def test_les_bonnes_tuiles_sont_demandees(tmp_path, monkeypatch):
     demandes = []
 
-    def demander(z, x, y):
+    def demander(adresse, z, x, y):
         demandes.append((z, x, y))
+        assert "BlueMarble" in adresse
         return bytes([len(demandes)])
 
     monkeypatch.setattr(satellite, "demander", demander)
     monkeypatch.setattr(satellite, "decoder", lambda contenu: np.full((3, 256, 256), contenu[0], "uint8"))
     monkeypatch.setattr(satellite, "encoder", lambda pixels: pixels[0, ::511, ::511].tobytes())
-    satellite.preparer((2, 1, 3), tmp_path)
+    satellite.preparer((2, 1, 3), tmp_path, "jour")
     assert demandes == [(3, 2, 6), (3, 3, 6), (3, 2, 7), (3, 3, 7)]
     assert (tmp_path / "2" / "1" / "3.webp").read_bytes() == bytes([1, 2, 3, 4])
-    satellite.preparer((2, 1, 3), tmp_path)
+    satellite.preparer((2, 1, 3), tmp_path, "jour")
     assert len(demandes) == 4  # déjà là : pas redemandée
+
+
+def test_la_nuit_a_la_teinte_d_orbitarium():
+    noir, blanc = (satellite.teinter(np.full((3, 1, 1), valeur, "uint8"))[:, 0, 0].tolist() for valeur in (0, 200))
+    assert noir == [3, 5, 10]  # la mer est bleu nuit, pas noire
+    assert blanc[0] > blanc[1] > blanc[2] > 0  # les villes tirent vers l'or
+    assert satellite.teinter(np.full((3, 1, 1), 255, "uint8")).max() == 255  # rien ne déborde
+    assert "2016" in satellite.FONDS["nuit"][1] and "Black_Marble" in satellite.FONDS["nuit"][1]
 
 
 @pytest.mark.filterwarnings("ignore::rasterio.errors.NotGeoreferencedWarning")
@@ -96,12 +105,32 @@ def test_sur_telephone_la_poignee_du_panneau_ne_prend_pas_les_appuis_du_bouton_d
     assert bouton - debord >= poignee
 
 
+def test_de_nuit_une_ville_ne_ressemble_pas_a_un_point_orange():
+    """L'or des villes est pâli dans la page, sinon il se confond avec « sans signal »."""
+    module = (config.RACINE / "web" / "js" / "satellite.js").read_text("utf-8")
+    nuit = next(ligne for ligne in module.splitlines() if ligne.strip().startswith("nuit:"))
+    assert float(nuit.split("couleurs: ")[1].split(" ")[0]) <= -0.5
+
+
+def test_la_nuit_est_le_fond_par_defaut_partout():
+    """La page, les textes, la mémoire hors connexion et les sources doivent parler de la même image."""
+    web = config.RACINE / "web"
+    module, accueil, memoire, sources = ((web / nom).read_text("utf-8") for nom in ("js/satellite.js", "index.html", "sw.js", "js/sources.js"))
+    assert "?? FONDS.nuit;" in module and "nuit: { image: \"nuit\", annee: 2016" in module
+    assert re.findall(r'class="annee-terre">(\d+)<', accueil) == ["2016"] * 3
+    assert "fond/nuit/niveaux.json" in memoire and "fond/satellite" not in memoire
+    assert "Black Marble (2016)" in sources
+
+
 # --- Contrôle sur les vraies images ---
 
 
-@pytest.mark.skipif(not (DOSSIER / "niveaux.json").exists(), reason="image satellite non préparée")
-def test_reel_aucune_tuile_ne_manque():
-    assert json.loads((DOSSIER / "niveaux.json").read_text("utf-8")) == NIVEAUX
-    presentes = {tuple(int(p) for p in f.relative_to(DOSSIER).with_suffix("").parts) for f in DOSSIER.rglob("*.webp")}
+@pytest.mark.parametrize("fond", satellite.FONDS)
+def test_reel_aucune_tuile_ne_manque(fond):
+    dossier = FOND / satellite.FONDS[fond][0]
+    if not (dossier / "niveaux.json").exists():
+        pytest.skip("image satellite non préparée")
+    assert json.loads((dossier / "niveaux.json").read_text("utf-8")) == NIVEAUX
+    presentes = {tuple(int(p) for p in f.relative_to(dossier).with_suffix("").parts) for f in dossier.rglob("*.webp")}
     assert presentes == set(satellite.toutes_les_tuiles(NIVEAUX))
-    assert sum(f.stat().st_size for f in DOSSIER.rglob("*.webp")) < 15e6
+    assert sum(f.stat().st_size for f in dossier.rglob("*.webp")) < 15e6

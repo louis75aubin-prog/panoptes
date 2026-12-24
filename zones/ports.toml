@@ -1,0 +1,226 @@
+# Une vingtaine de grands ports. Lu par panoptes.ports.
+# lieu : [longitude, latitude], d'après Wikidata (domaine public).
+# cote : de quel côté du point écrire le nom. C'est toujours celui de la terre : un nom posé sur la mer tomberait sur des bateaux.
+# rang : 1, le nom se lit sur l'Europe entière ; 2, il attend qu'on s'approche.
+# phrase : une seule, tirée de la source. Un chiffre qui peut changer y est daté.
+# source : la page a été lue le 24 décembre 2026.
+
+[[ports]]
+id = "rotterdam"
+nom = "Rotterdam"
+pays = "Pays-Bas"
+lieu = [4.287, 51.885]
+cote = "est"
+rang = 1
+phrase = "Premier port de l'Union européenne en 2025, avec 390 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "anvers"
+nom = "Anvers"
+pays = "Belgique"
+lieu = [4.337, 51.270]
+cote = "est"
+rang = 2
+phrase = "Avec Bruges, il forme le deuxième port de l'Union européenne en 2025 : 234 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "hambourg"
+nom = "Hambourg"
+pays = "Allemagne"
+lieu = [9.983, 53.540]
+cote = "est"
+rang = 1
+phrase = "Troisième port de l'Union européenne en 2025, avec 100 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "le-havre"
+nom = "Le Havre"
+pays = "France"
+lieu = [0.157, 49.471]
+cote = "est"
+rang = 1
+phrase = "Avec Rouen, il forme le sixième port de l'Union européenne en 2025 : 78 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "gdansk"
+nom = "Gdańsk"
+pays = "Pologne"
+lieu = [18.665, 54.383]
+cote = "sud"
+rang = 1
+phrase = "Septième port de l'Union européenne en 2025, avec 75 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "marseille"
+nom = "Marseille"
+pays = "France"
+lieu = [5.336, 43.342]
+cote = "nord"
+rang = 1
+phrase = "Huitième port de l'Union européenne en 2025, avec 69 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "constanta"
+nom = "Constanța"
+pays = "Roumanie"
+lieu = [28.638, 44.173]
+cote = "ouest"
+rang = 2
+phrase = "Douzième port de l'Union européenne en 2025, avec 52 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "genes"
+nom = "Gênes"
+pays = "Italie"
+lieu = [8.904, 44.404]
+cote = "nord"
+rang = 2
+phrase = "Quatorzième port de l'Union européenne en 2025, avec 45 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "le-piree"
+nom = "Le Pirée"
+pays = "Grèce"
+lieu = [23.636, 37.942]
+cote = "nord"
+rang = 1
+phrase = "Quinzième port de l'Union européenne en 2025, avec 42 millions de tonnes de marchandises."
+source = { nom = "Eurostat, 2026", url = "https://ec.europa.eu/eurostat/databrowser/view/mar_mg_aa_pwhd/default/table?lang=en" }
+
+[[ports]]
+id = "felixstowe"
+nom = "Felixstowe"
+pays = "Royaume-Uni"
+lieu = [1.310, 51.954]
+cote = "ouest"
+rang = 2
+phrase = "En 2025, 19,3 millions de tonnes de marchandises y sont passées en conteneurs, presque autant qu'à Londres."
+source = { nom = "ministère britannique des Transports, 2026", url = "https://www.gov.uk/government/statistics/port-freight-annual-statistics-2025/port-freight-annual-statistics-2025-overview-of-port-freight-statistics-and-useful-information" }
+
+[[ports]]
+id = "saint-petersbourg"
+nom = "Saint-Pétersbourg"
+pays = "Russie"
+lieu = [30.230, 59.874]
+cote = "est"
+rang = 1
+phrase = "L'hiver, des brise-glaces ouvrent un chemin dans le golfe gelé pour que les navires atteignent le port."
+source = { nom = "Agence spatiale européenne, 2017", url = "https://www.esa.int/ESA_Multimedia/Images/2017/01/Saint_Petersburg" }
+
+[[ports]]
+id = "novorossiisk"
+nom = "Novorossiïsk"
+pays = "Russie"
+lieu = [37.789, 44.726]
+cote = "est"
+rang = 2
+phrase = "Un oléoduc amène du pétrole du Kazakhstan jusqu'à un terminal voisin, où des pétroliers le chargent."
+source = { nom = "CPC, l'entreprise de l'oléoduc", url = "https://www.cpc.ru/en/about/pages/general.aspx" }
+
+[[ports]]
+id = "odessa"
+nom = "Odessa"
+pays = "Ukraine"
+lieu = [30.740, 46.500]
+cote = "nord"
+rang = 1
+phrase = "De 2019 à 2021, 87 % des marchandises des ports ukrainiens passaient par quatre ports, dont celui-ci."
+source = { nom = "Banque mondiale, 2025", url = "https://documents1.worldbank.org/curated/en/099061725033525342/pdf/P502442-346a4fd3-882f-46ca-95c9-ce90c0a71619.pdf" }
+
+[[ports]]
+id = "ambarli"
+nom = "Istanbul (Ambarlı)"
+pays = "Turquie"
+lieu = [28.674, 40.965]
+cote = "ouest"
+rang = 2
+phrase = "En 2025, aucun port turc n'a traité plus de conteneurs : l'équivalent de 3,4 millions de boîtes de 6 mètres."
+source = { nom = "Lloyd's List, 2026", url = "https://www.lloydslist.com/LL1157825/67-Ambarli-Trkiye" }
+
+[[ports]]
+id = "haifa"
+nom = "Haïfa"
+pays = "Israël"
+lieu = [35.004, 32.820]
+cote = "est"
+rang = 2
+phrase = "En 2020, c'était le plus grand port d'Israël par la quantité de marchandises."
+source = { nom = "gouvernement israélien, 2020", url = "https://www.gov.il/BlobFolder/policy/privatizations-haifa-port/en/files_privatizations_hifa-port_eng_HaifaPort_Presentation.pdf" }
+
+[[ports]]
+id = "port-said"
+nom = "Port-Saïd"
+pays = "Égypte"
+lieu = [32.306, 31.262]
+cote = "ouest"
+rang = 2
+phrase = "À l'entrée du canal de Suez, des conteneurs y changent de navire : aucun port de l'est de la Méditerranée n'en transférait autant en 2018."
+source = { nom = "Banque mondiale, 2018", url = "https://documents1.worldbank.org/curated/en/508771540319329808/pdf/131217-PUB-PUBLIC-publication-date-is-10-23-18.pdf" }
+
+[[ports]]
+id = "alexandrie"
+nom = "Alexandrie"
+pays = "Égypte"
+lieu = [29.882, 31.185]
+cote = "sud"
+rang = 1
+phrase = "En 2026, le port dit assurer environ 60 % du commerce de l'Égypte avec les autres pays."
+source = { nom = "autorité du port d'Alexandrie", url = "https://apa.gov.eg/en/page/port-information/about-port/" }
+
+[[ports]]
+id = "djeddah"
+nom = "Djeddah"
+pays = "Arabie saoudite"
+lieu = [39.161, 21.469]
+cote = "est"
+rang = 1
+phrase = "En 2022, c'était le premier port de la mer Rouge pour les conteneurs qui changent de navire."
+source = { nom = "agence de presse saoudienne, 2022", url = "https://www.spa.gov.sa/2378785" }
+
+[[ports]]
+id = "jebel-ali"
+nom = "Jebel Ali"
+pays = "Émirats arabes unis"
+lieu = [55.061, 25.011]
+cote = "sud"
+rang = 1
+phrase = "Près de Dubaï, ce port artificiel a la réputation d'être le plus grand jamais construit par des humains."
+source = { nom = "Agence spatiale européenne, 2024", url = "https://www.esa.int/ESA_Multimedia/Images/2024/02/Earth_from_Space_Dubai" }
+
+[[ports]]
+id = "bandar-abbas"
+nom = "Bandar Abbas"
+pays = "Iran"
+lieu = [56.068, 27.124]
+cote = "nord"
+rang = 2
+phrase = "En 2026, plus de la moitié du trafic maritime du pays y passe."
+source = { nom = "France 24, 2026", url = "https://www.france24.com/en/middle-east/20260715-why-the-us-is-launching-naval-drones-at-iran-s-port-city-of-bandar-abbas" }
+
+[[ports]]
+id = "djibouti"
+nom = "Djibouti"
+pays = "Djibouti"
+lieu = [43.139, 11.605]
+cote = "ouest"
+rang = 1
+phrase = "En 2022, environ 95 % de ce que l'Éthiopie achetait et vendait à l'étranger passait par ce port."
+source = { nom = "Banque mondiale, 2022", url = "https://documents1.worldbank.org/curated/en/850181641925218427/pdf/Djibouti-Regional-Economic-Corridor-Project.pdf" }
+
+[[ports]]
+id = "tanger-med"
+nom = "Tanger Med"
+pays = "Maroc"
+lieu = [-5.501, 35.890]
+cote = "sud"
+rang = 2
+phrase = "En 2026, le port dit être le premier d'Afrique pour les conteneurs."
+source = { nom = "Tanger Med", url = "https://www.tangermedport.com/en/" }

@@ -1,14 +1,16 @@
-"""Prépare l'image satellite sous la carte : la « Blue Marble » de la NASA, la même Terre que dans Orbitarium.
+"""Prépare l'image de la Terre sous la carte : celle de la NASA, de jour ou de nuit, la même que dans Orbitarium.
 
-    python -m panoptes.satellite
+    python -m panoptes.satellite jour        « Blue Marble », 2004, dans data/web/fond/satellite/
+    python -m panoptes.satellite nuit        « Black Marble », 2016, avec les lumières des villes, dans data/web/fond/nuit/
 
 L'image est coupée en petits carrés, les tuiles : le navigateur ne charge que celles qu'on regarde. Chaque niveau est deux
-fois plus net que le précédent. Elles sont copiées dans data/web/fond/satellite/ : la carte marche alors sans connexion, et
-les visiteurs ne contactent jamais la NASA. Une tuile déjà copiée n'est pas redemandée.
+fois plus net que le précédent. Elles sont copiées avec le site : la carte marche alors sans connexion, et les visiteurs ne
+contactent jamais la NASA. Une tuile déjà copiée n'est pas redemandée.
 
-C'est une image de 2004, sans nuages. Elle sert de décor : on n'y voit aucun navire.
+Ces images sont sans nuages, et bien plus vieilles que les détections. Elles servent de décor : on n'y repère aucun navire.
 """
 
+import argparse
 import json
 import math
 import time
@@ -27,10 +29,14 @@ from rasterio.io import MemoryFile
 from panoptes import config
 from panoptes.outils import QUI
 
-NASA = (
-    "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/"
-    "GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg"
-)
+NASA = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/{image}/GoogleMapsCompatible_Level8/{{z}}/{{y}}/{{x}}.{format}"
+FONDS = {  # pour chaque fond : son dossier dans data/web/fond/, et où la NASA range ses tuiles
+    "jour": ("satellite", NASA.format(image="BlueMarble_ShadedRelief_Bathymetry/default", format="jpeg")),
+    "nuit": ("nuit", NASA.format(image="VIIRS_Black_Marble/default/2016-01-01", format="png")),
+}
+# La teinte de la nuit d'Orbitarium : des lumières plus chaudes, et une mer bleu nuit au lieu de noire (rouge, vert, bleu).
+CHALEUR = np.array([1, 0.86, 0.62]) * 1.1
+BLEU_NUIT = np.array([0.012, 0.02, 0.04]) * 255
 COTE = 256  # la largeur d'une tuile de la NASA, en pixels ; les miennes en regroupent quatre, pour quatre fois moins de demandes
 QUALITE = 80
 ESSAIS = 4
@@ -78,10 +84,10 @@ def toutes_les_tuiles(niveaux: list[dict]) -> list[tuple[int, int, int]]:
     return sorted({t for niveau in niveaux for z in range(niveau["de"], niveau["a"] + 1) for t in tuiles(niveau["limites"], z)})
 
 
-def demander(z: int, x: int, y: int) -> bytes:
+def demander(adresse: str, z: int, x: int, y: int) -> bytes:
     for essai in range(ESSAIS):
         try:
-            with urllib.request.urlopen(urllib.request.Request(NASA.format(z=z, x=x, y=y), headers=QUI), timeout=60) as reponse:
+            with urllib.request.urlopen(urllib.request.Request(adresse.format(z=z, x=x, y=y), headers=QUI), timeout=60) as reponse:
                 return reponse.read()
         except (urllib.error.URLError, TimeoutError):
             if essai == ESSAIS - 1:
@@ -92,7 +98,7 @@ def demander(z: int, x: int, y: int) -> bytes:
 
 def decoder(contenu: bytes) -> np.ndarray:
     with MemoryFile(contenu) as fichier, fichier.open() as image:
-        pixels = image.read()
+        pixels = image.read()[:3]  # la quatrième couche, s'il y en a une, dit seulement que l'image n'est pas transparente
     if pixels.shape != (3, COTE, COTE):
         raise OSError(f"Tuile inattendue : {pixels.shape}")
     return pixels
@@ -104,6 +110,10 @@ def assembler(quatre: list[np.ndarray]) -> np.ndarray:
     return np.concatenate([np.concatenate([haut_gauche, haut_droite], 2), np.concatenate([bas_gauche, bas_droite], 2)], 1)
 
 
+def teinter(pixels: np.ndarray) -> np.ndarray:
+    return np.clip(pixels * CHALEUR[:, None, None] + BLEU_NUIT[:, None, None], 0, 255).astype("uint8")
+
+
 def encoder(pixels: np.ndarray) -> bytes:
     profil = {"driver": "WEBP", "width": 2 * COTE, "height": 2 * COTE, "count": 3, "dtype": "uint8", "QUALITY": QUALITE}
     with MemoryFile() as fichier:
@@ -112,30 +122,33 @@ def encoder(pixels: np.ndarray) -> bytes:
         return fichier.read()
 
 
-def preparer(tuile: tuple[int, int, int], dossier: Path) -> int:
+def preparer(tuile: tuple[int, int, int], dossier: Path, fond: str) -> int:
     """Copie une tuile, faite avec les quatre du niveau suivant. Renvoie son poids."""
     z, x, y = tuile
     destination = dossier / str(z) / str(x) / f"{y}.webp"
     if not destination.exists():
-        quatre = [decoder(demander(z + 1, 2 * x + dx, 2 * y + dy)) for dy, dx in product((0, 1), (0, 1))]
+        quatre = [decoder(demander(FONDS[fond][1], z + 1, 2 * x + dx, 2 * y + dy)) for dy, dx in product((0, 1), (0, 1))]
+        image = teinter(assembler(quatre)) if fond == "nuit" else assembler(quatre)
         destination.parent.mkdir(parents=True, exist_ok=True)
         provisoire = destination.with_suffix(".part")
-        provisoire.write_bytes(encoder(assembler(quatre)))
+        provisoire.write_bytes(encoder(image))
         provisoire.rename(destination)
     return destination.stat().st_size
 
 
-def main() -> None:
+def main(fond: str) -> None:
     warnings.filterwarnings("ignore", category=NotGeoreferencedWarning)  # une image de décor n'a pas de coordonnées
-    dossier = config.DONNEES / "web" / "fond" / "satellite"
+    dossier = config.DONNEES / "web" / "fond" / FONDS[fond][0]
     niveaux = lire_les_niveaux()
     voulues = toutes_les_tuiles(niveaux)
     with rasterio.Env(), ThreadPoolExecutor(8) as equipe:
-        poids = list(equipe.map(lambda t: preparer(t, dossier), voulues))
+        poids = list(equipe.map(lambda t: preparer(t, dossier, fond), voulues))
     # Écrit en dernier : si ce fichier existe, toutes les tuiles sont là.
     (dossier / "niveaux.json").write_text(json.dumps(niveaux), "utf-8")
     print(f"{len(voulues)} tuiles, {sum(poids) / 1e6:.1f} Mo")
 
 
 if __name__ == "__main__":
-    main()
+    lecteur = argparse.ArgumentParser(description="Copie l'image de la Terre qui sert de fond à la carte")
+    lecteur.add_argument("fond", choices=FONDS)
+    main(lecteur.parse_args().fond)

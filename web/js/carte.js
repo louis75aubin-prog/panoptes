@@ -3,7 +3,17 @@
 import { AttributionControl, Map as Carte, NavigationControl } from "../vendor/maplibre-gl/maplibre-gl.mjs";
 import { COUCHES as COUCHES_AILLEURS, couches as couchesDAilleurs, tableauDuTest, texteDuNavire, texteDuTest } from "./ailleurs.js";
 import { chargeur } from "./avions.js";
-import { couches as couchesDesBateaux, periode, resumer as resumerLesBateaux, texteDuBateau } from "./bateaux.js";
+import {
+  COUCHE as COUCHE_BASES,
+  couches as couchesDesBases,
+  lienDeLaBase,
+  lireLesBases,
+  pictogramme as pictogrammeDeBase,
+  poser as poserLesBases,
+  remplirLeMenu as remplirLeMenuDesBases,
+  texteDeLaBase,
+} from "./bases.js";
+import { COUCHE_PLACE, couches as couchesDesBateaux, IMAGE_PLACE, periode, place as placeDesBateaux, resumer as resumerLesBateaux, texteDuBateau } from "./bateaux.js";
 import { barresParHeure, caseIci, couches as couchesDuBrouillage, remplirLeMenu, resumer as resumerGps, texteDeLaCase } from "./brouillage.js";
 import { autour, creerDemo, ZOOM_MAX } from "./demo.js";
 import {
@@ -11,6 +21,7 @@ import {
   COUCHES as COUCHES_DETROITS,
   dessins as dessinsDesDetroits,
   lireLesDetroits,
+  noms as nomsDesDetroits,
   pictogramme,
   remplirLeMenu as remplirLeMenuDesDetroits,
   SOURCES as SOURCES_DETROITS,
@@ -28,6 +39,7 @@ import {
   entourerLeLieu,
   limites as limitesDes,
   lireLesIncidents,
+  noms as nomsDesIncidents,
   pictogramme as pictogrammeDIncident,
   poser as poserLesIncidents,
   rassembles,
@@ -38,7 +50,18 @@ import {
 import { COUCHE_GRIS, creerJours, jourDuPoint, SOURCE_GRIS } from "./jours.js";
 import { couches as couchesDesOrigines, resumer as resumerOrigines, texteDeLaZone } from "./origine.js";
 import { COUCHE as COUCHE_NON_VUS, creerNonVus, croix, resumer as resumerPositions, SOURCES as SOURCES_NON_VUS, texteNonVu } from "./positions.js";
-import { couches as couchesDuSatellite, lireLeSatellite, sources as sourcesDuSatellite } from "./satellite.js";
+import {
+  couches as couchesDesPorts,
+  COUCHES as COUCHES_PORTS,
+  entourerLePort,
+  lireLesPorts,
+  poser as poserLesPorts,
+  remplirLeMenu as remplirLeMenuDesPorts,
+  SOURCES as SOURCES_PORTS,
+  texteDuPort,
+} from "./ports.js";
+import { allumer as allumerLesRoutes, COUCHE as COUCHE_ROUTES, couches as couchesDesRoutes, resumer as resumerLesRoutes } from "./routes.js";
+import { ANNEE as ANNEE_DE_LA_TERRE, couches as couchesDuSatellite, lireLeSatellite, sources as sourcesDuSatellite } from "./satellite.js";
 
 // Les couleurs sont écrites une seule fois, dans style.css.
 const couleur = (nom) => getComputedStyle(document.documentElement).getPropertyValue(`--${nom}`).trim();
@@ -56,7 +79,7 @@ const COUCHES_CABLES = Object.keys(SOURCES_CABLES).flatMap((source) =>
 // Les trois choix de l'accueil. Chacun n'affiche que ses couches ; « Tout voir » suit les interrupteurs.
 const VUES = {
   demo: ["signaux"], // la démo ajoute et retire elle-même le reste
-  bateaux: ["navires_ais", "navires_sans", "gris_mer", "detroits", "incidents"],
+  bateaux: ["navires_ais", "navires_sans", "gris_mer", "detroits", "incidents", "ports", "bases"], // et les routes, si on les allume
   enquetes: ["signaux", "cadres", "ailleurs"], // on y vient par le bouton posé sur la carte : les cadres verts n'apparaissent que là
   image: ["panoptes_ais", "panoptes_sans"], // ce que SENTINEL-1D a repéré : on y vient par sa fiche dans Orbitarium
   gps: ["brouillage", "gps_gris", "origines"],
@@ -71,6 +94,7 @@ const SANS_MARGE = { top: 0, left: 0, right: 0, bottom: 0 };
 const TERRE_MAX_MS = 2500; // l'image satellite met trop de temps : on montre la carte sans l'attendre
 const SOUS_LES_BOUTONS = { top: 56, left: 24, right: 60, bottom: 24 }; // un lieu cadré ne va ni sous « Espace | Mer », ni sous le zoom
 const DOIGT_PX = 8; // autour d'un rond, pour ne pas devoir viser juste
+const LIEUX = ["ailleurs", "detroit", "incident", "port", "base"]; // leur fiche s'ouvre de près : la fermer ramène à l'Europe
 const ZOOM_DE_LA_CARTE = 9; // au-delà, le trait de côte simplifié serait faux
 
 // --- Style de la carte ---
@@ -119,7 +143,14 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
     source: "noms",
     // Les petits pays n'ont leur nom que lorsqu'on s'approche.
     filter: ["all", ["==", ["get", "genre"], genre], ["<=", ["get", "rang"], rangMax]],
-    layout: { "text-field": ["get", "nom"], "text-font": POLICE, "text-max-width": 7, ...disposition },
+    layout: {
+      "text-field": ["get", "nom"],
+      "text-font": POLICE,
+      "text-max-width": 7,
+      // Le nom peut monter ou descendre d'une ligne pour laisser la place à un bateau. Plus loin, il désignerait un autre endroit.
+      "text-variable-anchor-offset": ["center", [0, 0], "top", [0, 0.2], "bottom", [0, -0.2]],
+      ...disposition,
+    },
     paint: { "text-halo-width": 1.5, ...peinture },
   });
 
@@ -158,7 +189,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
       avions: { type: "geojson", data: VIDE, attribution: "Avions : adsb.lol (ODbL)" },
       ...SOURCES_ENQUETES,
       ...SOURCES_NON_VUS,
-      ...Object.fromEntries(SOURCES_DETROITS.map((nom) => [nom, VIDE_GEOJSON])), // remplies quand leurs comptes sont lus
+      ...Object.fromEntries([...SOURCES_DETROITS, ...SOURCES_PORTS, COUCHE_BASES, COUCHE_ROUTES].map((nom) => [nom, VIDE_GEOJSON])), // remplies quand leurs fichiers sont lus
       ...sourcesDesIncidents(),
       choisi: VIDE_GEOJSON,
     },
@@ -199,6 +230,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
         source: "passages",
         paint: { "line-color": couleur("navire"), "line-width": 1, "line-opacity": 0.5 },
       },
+      ...couchesDesRoutes(couleur),
       {
         id: "masquees",
         type: "fill",
@@ -220,6 +252,24 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
       })),
       ...couchesDesOrigines(couleur),
       { id: "zone", type: "line", source: "zone", paint: { "line-color": couleur("gris"), "line-width": 1 } },
+      // Tous les noms de lieux sont sous les bateaux : ils ne peuvent pas en cacher un. Le dernier choisit sa place en premier.
+      nomsDe(
+        "mer",
+        selonZoomPas(1, 3, 3, 5, 9),
+        { "text-color": couleur("mer-nom"), "text-halo-color": couleur("mer") },
+        { "text-size": 11 },
+      ),
+      nomsDe(
+        "pays",
+        selonZoomPas(3, 3, 4, 5, 9),
+        { "text-color": couleur("terre-nom"), "text-halo-color": couleur("terre") },
+        { "text-size": selonZoom(2, 10, 6, 14) },
+      ),
+      ...couchesDesBases(couleur, POLICE),
+      ...couchesDesPorts(couleur, POLICE),
+      nomsDesIncidents(couleur, POLICE),
+      nomsDesDetroits(couleur, POLICE),
+      placeDesBateaux(),
       ...couchesDesBateaux(couleur),
       {
         id: "panoptes-bord",
@@ -250,20 +300,8 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
         paint: { "circle-color": "transparent", "circle-radius": 11, "circle-stroke-color": couleur("avion"), "circle-stroke-width": 2 },
       },
       ...couchesDesEnquetes(couleur, POLICE),
-      nomsDe(
-        "mer",
-        selonZoomPas(1, 3, 3, 5, 9),
-        { "text-color": couleur("mer-nom"), "text-halo-color": couleur("mer") },
-        { "text-size": 11 },
-      ),
-      nomsDe(
-        "pays",
-        selonZoomPas(3, 3, 4, 5, 9),
-        { "text-color": couleur("terre-nom"), "text-halo-color": couleur("terre") },
-        { "text-size": selonZoom(2, 10, 6, 14) },
-      ),
-      ...couchesDesIncidents(couleur, POLICE),
-      ...couchesDesDetroits(couleur, POLICE), // en dernier : leurs noms passent avant ceux des pays
+      ...couchesDesIncidents(couleur),
+      ...couchesDesDetroits(couleur),
     ],
   };
 }
@@ -275,23 +313,31 @@ function selonZoomPas(depart, ...paires) {
 
 // --- Ce qu'il y a sous le doigt ---
 
+const autourDe = ({ x, y }, marge) => [
+  [x - marge, y - marge],
+  [x + marge, y + marge],
+];
+
+function ecart(carte, pixel, { geometry }) {
+  const { x, y } = carte.project(geometry.coordinates);
+  return Math.hypot(x - pixel.x, y - pixel.y);
+}
+
 /** Des points très serrés : on garde le plus proche du doigt, pas celui dessiné en dernier. */
-function lePlusProche(carte, pixel, objets) {
-  const ecart = ({ geometry }) => {
-    const { x, y } = carte.project(geometry.coordinates);
-    return Math.hypot(x - pixel.x, y - pixel.y);
-  };
-  return objets.reduce((a, b) => (!a || ecart(b) < ecart(a) ? b : a), null);
+const lePlusProche = (carte, pixel, objets) => objets.reduce((a, b) => (!a || ecart(carte, pixel, b) < ecart(carte, pixel, a) ? b : a), null);
+
+/** Le port ou la base sous le doigt : son point, ou son nom. Un bateau plus proche passe avant. */
+function lieuTouche(carte, pixel, jours) {
+  const chercher = (couches) => lePlusProche(carte, pixel, carte.queryRenderedFeatures(autourDe(pixel, DOIGT_PX), { layers: couches }));
+  const [point, bateau] = [chercher([COUCHES_PORTS[1], COUCHE_BASES]), chercher(jours.couches())];
+  if (point) return !bateau || ecart(carte, pixel, point) <= ecart(carte, pixel, bateau) ? point : null;
+  return bateau ? null : carte.queryRenderedFeatures(pixel, { layers: [COUCHES_PORTS[2]] })[0];
 }
 
 /** Le texte de la fiche et la place de l'anneau, du plus précis au plus vague. Rien si l'endroit est vide. */
 function trouverIci(carte, pixel, journee, montre, jours) {
   // Les points et les lignes sont fins : on cherche un peu autour. Plus loin quand il n'y a que des bateaux à toucher.
-  const marge = montre("avions") ? 6 : 14;
-  const zone = [
-    [pixel.x - marge, pixel.y - marge],
-    [pixel.x + marge, pixel.y + marge],
-  ];
+  const zone = autourDe(pixel, montre("avions") ? 6 : 14);
   const chercher = (ou, couches) => carte.queryRenderedFeatures(ou, { layers: couches })[0]; // ignore les couches cachées
   const lieu = carte.unproject(pixel);
   const ici = { lieu: [lieu.lng, lieu.lat] };
@@ -350,6 +396,7 @@ function appliquer(carte, choix, tranche) {
   montrer("origines-bord", choix.has("origines"));
   montrer("navires-ais", choix.has("navires_ais"));
   montrer("navires-sans", choix.has("navires_sans"));
+  montrer(COUCHE_PLACE, choix.has("navires_ais") || choix.has("navires_sans"));
   const tout = document.body.dataset.vue === "tout";
   montrer("passages", tout && (choix.has("navires_ais") || choix.has("navires_sans")));
   montrer("gris-mer", choix.has("gris_mer"));
@@ -363,6 +410,9 @@ function appliquer(carte, choix, tranche) {
   }
   for (const id of COUCHES_DETROITS) montrer(id, choix.has("detroits"));
   for (const id of COUCHES_INCIDENTS) montrer(id, choix.has("incidents"));
+  for (const id of COUCHES_PORTS) montrer(id, choix.has("ports"));
+  montrer(COUCHE_BASES, choix.has("bases"));
+  montrer(COUCHE_ROUTES, choix.has("routes"));
   montrer("signaux", choix.has("signaux"));
   montrer("non-vus", choix.has("non_vus"));
   carte.setFilter("avions", tranche === "toutes" ? null : ["==", ["get", "tranche"], tranche]);
@@ -412,6 +462,7 @@ function remplirLePanneau(journee) {
   if (gps) ecrire("bilan-gps", resumerGps(gps));
   if (gps?.origines) ecrire("bilan-origines", resumerOrigines(gps.origines));
   if (positions) ecrire("bilan-positions", resumerPositions(positions));
+  for (const bloc of document.querySelectorAll(".annee-terre")) bloc.textContent = ANNEE_DE_LA_TERRE;
   for (const bloc of document.querySelectorAll(".part-mer")) {
     if (navires) bloc.textContent = lier(`${Math.round(navires.part_non_regardee * 100)} % de la mer`);
   }
@@ -567,6 +618,8 @@ async function demarrer() {
   const lesJours = lireLesJours(journee); // attendus plus bas, quand la carte est là
   const lesDetroits = lireLesDetroits(journee.jour);
   const lesIncidents = lireLesIncidents();
+  const lesPorts = lireLesPorts(journee.jour);
+  const lesBases = lireLesBases();
 
   const style = styleDeLaCarte(Boolean(journee.navires), Boolean(journee.panoptes), Boolean(journee.gps), Boolean(journee.gps?.origines), Boolean(journee.ailleurs), journee.jour.slice(0, 4), await image);
   const [terre, lacs] = await fonds;
@@ -600,6 +653,8 @@ async function demarrer() {
     if (nom === "losange") carte.addImage(id, losange(couleur), { pixelRatio: 2 });
     if (nom === "detroit") carte.addImage(id, pictogramme(couleur), { pixelRatio: 2 });
     if (nom === "incident") carte.addImage(id, pictogrammeDIncident(couleur), { pixelRatio: 2 });
+    if (nom === "place") carte.addImage(id, IMAGE_PLACE);
+    if (nom === "base") carte.addImage(id, pictogrammeDeBase(couleur), { pixelRatio: 2 });
   });
 
   // --- Cadrer la carte dans la place que le panneau laisse libre ---
@@ -665,9 +720,10 @@ async function demarrer() {
       if (genre === "navire-ailleurs") fiche.ouvrir(...ficheDuTest(journee.ailleurs)); // d'un navire à la fiche du test
       if (genre === "bateau" && detroit) montrerLeDetroit(); // d'un bateau à la fiche de son détroit
       if (genre === "detroit") detroit = null;
-      if (["ailleurs", "detroit", "incident"].includes(genre)) cadrerLaVue(vue()); // du test, du détroit ou de l'incident, à l'Europe
+      if (LIEUX.includes(genre)) cadrerLaVue(vue());
     },
     (genre, avant) => {
+      if (avant === "port") entourerLePort(carte, null);
       if (![genre, avant].includes("incident")) return;
       if (genre !== "incident") entourerLeLieu(carte, null);
       document.body.toggleAttribute("data-incident", genre === "incident"); // le style range la barre des jours
@@ -713,6 +769,26 @@ async function demarrer() {
     else cadrer(limitesDes(ici.map((i) => i.centre)), { maxZoom: 8, padding: { ...SOUS_LES_BOUTONS, left: 100, right: 100 } }); // plus près, le rond se sépare ; sur les côtés, la place d'une date
   }
 
+  // --- Les ports et les bases de lancement ---
+  const { ports, ...compteDesPorts } = await lesPorts;
+  const { bases, pris } = await lesBases;
+  poserLesPorts(carte, ports);
+  poserLesBases(carte, bases);
+  function ouvrirUnPort(id) {
+    const port = ports.find((p) => p.id === id);
+    const km = compteDesPorts.rayon_km;
+    detroit = null;
+    fiche.ouvrir(texteDuPort(port, compteDesPorts), { genre: "port" });
+    entourerLePort(carte, port, km);
+    cadrer(limitesDes(cercle(port.lieu, km)), { maxZoom: 8, padding: SOUS_LES_BOUTONS });
+  }
+  function ouvrirUneBase(id) {
+    const base = bases.find((b) => b.id === id);
+    detroit = null;
+    fiche.ouvrir(texteDeLaBase(base, pris), { genre: "base", lieu: base.lieu, lien: lienDeLaBase(base) });
+    cadrer(limitesDes(cercle(base.lieu, 500)), { maxZoom: 5, padding: SOUS_LES_BOUTONS });
+  }
+
   // --- Les jours des bateaux ---
   let jourTouche = null; // le jour du point dont la fiche est ouverte
   const jours = creerJours(carte, await lesJours, {
@@ -733,7 +809,12 @@ async function demarrer() {
   // --- Les trois choix ---
   const formulaire = document.getElementById("filtres");
   const unIncident = () => fiche.genre() === "incident";
-  const choix = () => (unIncident() ? new Set(["incidents"]) : VUES[vue()] ? new Set(VUES[vue()]) : new FormData(formulaire));
+  const routes = document.querySelectorAll("input[name=routes]"); // deux interrupteurs pour la même couche : « Bateaux » et « Tout voir »
+  const choix = () => {
+    if (unIncident()) return new Set(["incidents"]);
+    if (!VUES[vue()]) return new FormData(formulaire);
+    return new Set([...VUES[vue()], ...(vue() === "bateaux" && routes[0].checked ? ["routes"] : [])]);
+  };
   const montre = (nom) => choix().has(nom);
   const dessiner = () => {
     appliquer(carte, choix(), formulaire.elements.tranche.value);
@@ -825,7 +906,7 @@ async function demarrer() {
 
   // --- Les menus : trouver un lieu ou un navire sans souris ---
   const nonVus = journee.positions?.navires ?? [];
-  const menus = { non_vu: creerNonVus(carte, nonVus), lieu_gps: remplirLeMenu(lieuxGps, zonesGps), detroit: remplirLeMenuDesDetroits(detroits), incident: remplirLeMenuDesIncidents(incidents) };
+  const menus = { non_vu: creerNonVus(carte, nonVus), lieu_gps: remplirLeMenu(lieuxGps, zonesGps), detroit: remplirLeMenuDesDetroits(detroits), incident: remplirLeMenuDesIncidents(incidents), port: remplirLeMenuDesPorts(ports), base: remplirLeMenuDesBases(bases) };
   const allumer = (nom) => {
     formulaire.elements[nom].checked = true;
     dessiner();
@@ -844,6 +925,8 @@ async function demarrer() {
     enquete: ouvrirUneEnquete,
     detroit: ouvrirUnDetroit,
     incident: ouvrirUnIncident,
+    port: ouvrirUnPort,
+    base: ouvrirUneBase,
     lieu_gps(choisi) {
       const [genre, numero] = choisi.split("-");
       if (genre === "origine") {
@@ -868,6 +951,21 @@ async function demarrer() {
     ouvrir(e.target.value);
     if (menus[e.target.name]) e.target.value = ""; // le menu sert à y aller, il ne retient rien
   });
+  let bilanDesRoutes = null; // rempli quand leur fichier est lu, à la première demande
+  async function basculerLesRoutes({ target: { checked: oui } }) {
+    for (const bouton of routes) bouton.checked = oui;
+    dessiner();
+    if (!oui || bilanDesRoutes) return;
+    try {
+      bilanDesRoutes = await allumerLesRoutes(carte);
+      for (const texte of document.querySelectorAll(".bilan-routes")) texte.textContent = lier(resumerLesRoutes(bilanDesRoutes));
+      prevenir("");
+    } catch (erreur) {
+      for (const bouton of routes) bouton.checked = false;
+      prevenir(enClair(erreur, "Les routes des cargos n'ont pas pu être chargées. Vérifie ta connexion."));
+    }
+  }
+  for (const bouton of routes) bouton.addEventListener("change", basculerLesRoutes);
   formulaire.addEventListener("change", (e) => {
     if (e.target.name === "tranche") frise.changerDeTranche(e.target.value);
     if (e.target.name !== "non_vu") dessiner();
@@ -901,12 +999,13 @@ async function demarrer() {
     const [signal, nonVu] = [chercher("signaux"), chercher("non-vus")];
     if (signal) return ouvrirUneEnquete(signal);
     if (nonVu) return montrerUnNonVu(nonVu);
-    const rond = [-DOIGT_PX, DOIGT_PX].map((ecart) => [e.point.x + ecart, e.point.y + ecart]);
-    const touche = carte.queryRenderedFeatures(rond, { layers: ["detroits", COUCHE_INCIDENTS] })[0];
+    const touche = carte.queryRenderedFeatures(autourDe(e.point, DOIGT_PX), { layers: ["detroits", COUCHE_INCIDENTS] })[0];
     if (touche?.layer.id === COUCHE_INCIDENTS) return toucherUnIncident(touche);
     if (touche) return ouvrirUnDetroit(touche.properties.id);
+    const lieu = lieuTouche(carte, e.point, jours);
+    if (lieu) return (lieu.source === COUCHE_BASES ? ouvrirUneBase : ouvrirUnPort)(lieu.properties.id);
     const ici = trouverIci(carte, e.point, journee, montre, jours);
-    if (!ici) return !["ailleurs", "detroit", "incident"].includes(fiche.genre()) && fiche.quitter(); // une enquête ouverte reste ouverte
+    if (!ici) return !LIEUX.includes(fiche.genre()) && fiche.quitter(); // une enquête ouverte reste ouverte
     enquetes.fermer();
     if (detroit && !(ici[1].genre === "bateau" && dansLeDetroit(ici[1].lieu))) detroit = null;
     jourTouche = ici[1].jour;
@@ -914,7 +1013,7 @@ async function demarrer() {
   });
   carte.on("mousemove", (e) => {
     const survol = carte.queryRenderedFeatures(e.point, {
-      layers: ["signaux", "non-vus", "detroits", COUCHE_INCIDENTS, "avions", "ailleurs-navires", ...COUCHES_PANOPTES, ...jours.couches(), ...COUCHES_CABLES.map((c) => c.id)],
+      layers: ["signaux", "non-vus", "detroits", COUCHE_INCIDENTS, ...COUCHES_PORTS.slice(1), COUCHE_BASES, "avions", "ailleurs-navires", ...COUCHES_PANOPTES, ...jours.couches(), ...COUCHES_CABLES.map((c) => c.id)],
     });
     carte.getCanvas().style.cursor = survol.length && vue() !== "demo" ? "pointer" : "";
   });

@@ -199,3 +199,42 @@ def test_reel_rien_ne_se_perd_a_l_export():
     parquet = next((config.DONNEES / "propre" / "avions" / journee["jour"]).glob("*_leger.parquet"))
     octets = sum(f.stat().st_size for f in (config.DONNEES / "web" / "avions").glob("*.bin"))
     assert octets // 8 == sum(journee["avions_par_minute"]["toutes"]) == pq.read_metadata(parquet).num_rows
+
+
+# --- Les noms ne cachent jamais un bateau ---
+
+
+def test_aucun_nom_n_est_dessine_par_dessus_les_bateaux():
+    """MapLibre dessine les couches dans l'ordre de la liste : la dernière est au-dessus."""
+    module = (config.RACINE / "web" / "js" / "carte.js").read_text("utf-8").split("layers: [", 1)[1]
+    bateaux = module.index("...couchesDesBateaux(")
+    noms = ["nomsDe(", '"pays",', "couchesDesBases(", "couchesDesPorts(", "nomsDesIncidents(", "nomsDesDetroits(", "placeDesBateaux("]
+    places = [module.index(nom) for nom in noms]
+    assert places == sorted(places) and places[-1] < bateaux
+    assert module.index("...couchesDesRoutes(") < places[0]  # les traînées sont sous tout le reste
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_les_ronds_au_dessus_des_bateaux_n_ont_pas_de_nom():
+    script = """
+        import { couches as detroits } from "./web/js/detroits.js";
+        import { couches as incidents } from "./web/js/incidents.js";
+        console.log(JSON.stringify([...detroits(String), ...incidents(String)].filter((c) => c.layout?.["text-field"]).map((c) => c.id)));
+    """
+    sortie = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True, cwd=config.RACINE)
+    assert json.loads(sortie.stdout) == []
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
+def test_chaque_bateau_reserve_sa_place():
+    """Une image invisible sur chaque bateau : les noms, posés après elle, s'écartent. Elle ne doit jamais manquer ni se voir."""
+    script = """
+        import { place } from "./web/js/bateaux.js";
+        console.log(JSON.stringify([place(), place("2026-11-13")]));
+    """
+    sortie = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True, cwd=config.RACINE)
+    dernier, autre = json.loads(sortie.stdout)
+    assert (dernier["source"], autre["source"]) == ("navires", "navires-2026-11-13")
+    for couche in (dernier, autre):
+        assert couche["layout"]["icon-allow-overlap"] is True and couche["paint"]["icon-opacity"] == 0
+        assert "icon-ignore-placement" not in couche["layout"]  # sinon les noms ne la verraient pas

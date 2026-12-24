@@ -24,7 +24,10 @@ export function creerFeuille(quandLaPlaceChange) {
   function hauteurs() {
     const libre = innerHeight;
     const selecteur = document.querySelector(".passage").getBoundingClientRect().bottom; // « Espace | Mer » reste toujours visible
-    return { bas: Math.min(188, libre * 0.4), milieu: Math.round(libre * 0.5), haut: Math.max(200, libre - selecteur - 12) };
+    // Une fiche avec un bouton s'ouvre assez haut pour qu'on le voie tout de suite.
+    const bouton = montree === "fiche" && contenu.querySelector("#fiche .lien:not([hidden])");
+    const utile = bouton ? bouton.getBoundingClientRect().bottom - panneau.getBoundingClientRect().top + contenu.scrollTop + 16 : 188;
+    return { bas: Math.min(utile, libre * 0.4), milieu: Math.round(libre * 0.5), haut: Math.max(200, libre - selecteur - 12) };
   }
 
   function poser(nouveau) {

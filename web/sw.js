@@ -1,24 +1,24 @@
 // Garde la carte en mémoire : elle s'ouvre vite, et même sans connexion. Les avions, trop lourds, ont toujours besoin du réseau.
 // Orbitarium peut demander à ce fichier de préparer Panoptès avant qu'on y passe.
 
-const MEMOIRE = "panoptes-1";
+const MEMOIRE = "panoptes-2";
 const PAGES = [
   "./", "sources.html", "style.css", "passage.css", "icone.svg",
-  "js/ailleurs.js", "js/avions.js", "js/bateaux.js", "js/brouillage.js", "js/carte.js", "js/demo.js", "js/detroits.js", "js/enquete.js", "js/feuille.js", "js/fiche.js", "js/frise.js", "js/incidents.js", "js/jours.js",
-  "js/origine.js", "js/passage.js", "js/positions.js", "js/satellite.js", "js/sources.js",
+  "js/ailleurs.js", "js/avions.js", "js/bases.js", "js/bateaux.js", "js/brouillage.js", "js/carte.js", "js/demo.js", "js/detroits.js", "js/enquete.js", "js/feuille.js", "js/fiche.js", "js/frise.js", "js/incidents.js", "js/jours.js",
+  "js/origine.js", "js/passage.js", "js/ports.js", "js/positions.js", "js/routes.js", "js/satellite.js", "js/sources.js",
   "vendor/maplibre-gl/maplibre-gl.css", "vendor/maplibre-gl/maplibre-gl.mjs", "vendor/maplibre-gl/maplibre-gl-worker.mjs",
 ];
 // Un jour sans navires ou sans GPS n'a pas tous ces fichiers : ceux qui manquent sont sautés.
 const DONNEES = [
   "journee.json", "demo.json", "demo_radar.jpg", "fond/terre.geojson", "fond/lacs.geojson", "fond/frontieres.geojson", "fond/noms.geojson",
-  "fond/zone.geojson", "fond/satellite/niveaux.json", "gris_ciel.geojson", "gris_mer.geojson", "gps_brouillage.geojson", "gps_gris.geojson", "gps_origines.geojson",
-  "cables_eaux_masquees.geojson", "cables_emodnet.geojson", "cables_openstreetmap.geojson", "navires.geojson", "passages.geojson", "jours/resume.json", "detroits.json", "incidents.json",
+  "fond/zone.geojson", "fond/nuit/niveaux.json", "gris_ciel.geojson", "gris_mer.geojson", "gps_brouillage.geojson", "gps_gris.geojson", "gps_origines.geojson",
+  "cables_eaux_masquees.geojson", "cables_emodnet.geojson", "cables_openstreetmap.geojson", "navires.geojson", "passages.geojson", "jours/resume.json", "detroits.json", "incidents.json", "ports.json", "bases.json", "routes.geojson",
   "panoptes.geojson", "panoptes_bord.geojson", "ailleurs.geojson", "ailleurs_bord.geojson",
 ].map((nom) => `donnees/${nom}`);
-// L'image satellite : la Terre entière d'avance (2 Mo), et les détails quand on s'approche. Elle date de 2004 et ne change
+// L'image satellite : la Terre entière d'avance (moins de 1 Mo), et les détails quand on s'approche. Elle date de 2016 et ne change
 // jamais : ce qui est gardé n'est plus redemandé. Pour la remplacer un jour, change le nom de MEMOIRE.
 const TERRE = [0, 1, 2, 3].flatMap((z) =>
-  Array.from({ length: 4 ** z }, (_, i) => `donnees/fond/satellite/${z}/${i % 2 ** z}/${Math.floor(i / 2 ** z)}.webp`),
+  Array.from({ length: 4 ** z }, (_, i) => `donnees/fond/nuit/${z}/${i % 2 ** z}/${Math.floor(i / 2 ** z)}.webp`),
 );
 const FRAIS_MS = 9 * 60000; // GitHub Pages dit lui-même de garder ses fichiers 10 minutes
 const DATE = "prepare-le";

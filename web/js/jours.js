@@ -1,7 +1,7 @@
 // La lecture jour par jour de la vue « Bateaux » : la mer se remplit, une journée après l'autre.
 // Chaque jour a son fichier, lu seulement quand on le montre. Le dernier jour est celui de la carte : il est déjà là (carte.js).
 
-import { COUCHES, couches as couchesDesBateaux, periode, PLUSIEURS_JOURS } from "./bateaux.js";
+import { COUCHE_PLACE, COUCHES, couches as couchesDesBateaux, periode, place, PLUSIEURS_JOURS } from "./bateaux.js";
 import { nombre } from "./frise.js";
 
 export const SOURCE_GRIS = "gris_jours";
@@ -48,7 +48,7 @@ export function creerJours(carte, jours, { couleur, lire, prevenir, quandCaChang
         carte.addSource(bleus.source, { type: "geojson", data });
         // Chaque jour se pose par-dessus le précédent, même si on les a chargés dans le désordre.
         const audessus = jours.findIndex((_, k) => k > n && carte.getLayer(couche(COUCHES[0], k)));
-        for (const style of [bleus, oranges]) carte.addLayer({ ...style, layout: { visibility: "none" } }, couche(COUCHES[0], audessus));
+        for (const style of [place(jour), bleus, oranges]) carte.addLayer({ ...style, layout: { visibility: "none" } }, couche(COUCHES[0], audessus));
       });
       points.set(n, pose);
       pose.catch(() => points.delete(n)); // pas de connexion : on pourra réessayer
@@ -68,6 +68,8 @@ export function creerJours(carte, jours, { couleur, lire, prevenir, quandCaChang
         for (const reglage of Object.keys(PLUSIEURS_JOURS)) carte.setPaintProperty(id, reglage, (plusieurs ? PLUSIEURS_JOURS : [bleu, orange][rang])[reglage]);
         if (active || n !== dernier) montrer(id, active && debut <= n && n <= fin);
       });
+      // Un seul jour : les noms s'écartent des bateaux. Avec plusieurs, la mer en est pleine et ce serait lourd : ils restent dessous.
+      if (active || n !== dernier) montrer(couche(COUCHE_PLACE, n), active && debut === n && n === fin);
     });
     const autreGris = active && !(debut === dernier && fin === dernier);
     if (autreGris) montrer("gris-mer", false);

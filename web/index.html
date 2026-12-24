@@ -104,6 +104,33 @@
                 <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
               </label>
             </div>
+            <details>
+              <summary>Ports, bases et routes</summary>
+              <div class="liste">
+                <label class="rang" hidden>
+                  <span class="cle cle-dessin"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="4" /></svg></span>
+                  <span>Grand port</span>
+                  <select name="port">
+                    <option value="">Choisir</option>
+                  </select>
+                  <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+                </label>
+                <label class="rang" hidden>
+                  <span class="cle cle-dessin"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="plein" d="M16 3q6 6 5 14l5 10-10-4-10 4 5-10Q10 9 16 3Z" /></svg></span>
+                  <span>Base de lancement</span>
+                  <select name="base">
+                    <option value="">Choisir</option>
+                  </select>
+                  <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+                </label>
+                <label class="rang" data-si="navires">
+                  <span class="cle cle-route"></span>
+                  <span>Routes des cargos</span>
+                  <input type="checkbox" role="switch" name="routes" />
+                </label>
+              </div>
+              <p class="bilan-routes note"></p>
+            </details>
             <details data-si="navires">
               <summary>En savoir plus</summary>
               <p>Touche un point pour voir le type de bateau, sa longueur et l'heure.</p>
@@ -115,7 +142,7 @@
               <p>Le signal, c'est l'AIS : un message radio par lequel un navire donne sa position. « Sans signal » ne veut pas dire suspect : les petits bateaux et les navires militaires n'ont pas à émettre.</p>
               <p>Les détections viennent de Global Fishing Watch, sur des images radar prises à différentes heures.</p>
               <p>En gris, le satellite n'a pas regardé : <span id="gris-bateaux"></span>. Ça ne veut pas dire qu'il ne se passe rien.</p>
-              <p>L'image de la Terre dessous est un décor : la NASA l'a faite en 2004. Aucun bateau n'est repéré dessus.</p>
+              <p>L'image de la Terre dessous est un décor : la NASA l'a faite en <span class="annee-terre">2016</span>. Aucun bateau n'est repéré dessus.</p>
             </details>
           </section>
 
@@ -171,7 +198,7 @@
               <p>Un « non identifié » peut être un petit bateau, ou une fausse alerte.</p>
               <p>Les deux images se recouvrent un peu : un navire resté là toute la journée peut y être deux fois.</p>
               <p>Je n'ai regardé que mes images radar, près du Danemark. Ailleurs, il n'y a pas de point, mais ça ne veut pas dire qu'il ne se passe rien.</p>
-              <p>L'image de la Terre dessous est un décor : la NASA l'a faite en 2004. Aucun navire n'est repéré dessus.</p>
+              <p>L'image de la Terre dessous est un décor : la NASA l'a faite en <span class="annee-terre">2016</span>. Aucun navire n'est repéré dessus.</p>
             </details>
           </section>
 
@@ -275,7 +302,13 @@
                       <span>Mer non regardée</span>
                       <input type="checkbox" role="switch" name="gris_mer" checked />
                     </label>
+                    <label class="rang">
+                      <span class="cle cle-route"></span>
+                      <span>Routes des cargos</span>
+                      <input type="checkbox" role="switch" name="routes" />
+                    </label>
                   </div>
+                  <p class="bilan-routes note"></p>
                 </fieldset>
 
                 <fieldset data-si="panoptes">
@@ -353,7 +386,7 @@
               <p data-si="navires">« Sans AIS associé » ne prouve rien : beaucoup de bateaux n'ont pas à émettre leur position.</p>
               <p data-si="panoptes"><b>Mes détections.</b> Les points verts sont les miens, sur mes images radar seulement : deux près du Danemark, et une à Los Angeles pour le test. Un « non identifié » peut être un petit bateau, ou une fausse alerte.</p>
               <p data-si="positions" id="bilan-positions"></p>
-              <p><b>Terre.</b> L'image satellite est un décor, fait par la NASA en 2004. Aucun navire n'est repéré dessus.</p>
+              <p><b>Terre.</b> L'image satellite est un décor, fait par la NASA en <span class="annee-terre">2016</span>. Aucun navire n'est repéré dessus.</p>
               <p><b>Câbles.</b> Carte d'aujourd'hui, incomplète, surtout au Moyen-Orient. Le bloc gris au large des Pays-Bas est masqué exprès.</p>
             </details>
           </section>
@@ -378,6 +411,9 @@
           <dl id="fiche-faits" class="faits" hidden></dl>
           <p id="fiche-phrase"></p>
           <p id="fiche-source" class="note" hidden></p>
+          <div class="liste lien" hidden>
+            <a id="fiche-lien" class="rang" href="../orbitarium/" data-passage="espace"><span></span><svg class="trait" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" /></svg></a>
+          </div>
           <details id="fiche-details">
             <summary>En savoir plus</summary>
             <dl id="fiche-lignes"></dl>

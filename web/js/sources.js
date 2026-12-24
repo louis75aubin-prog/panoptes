@@ -15,11 +15,18 @@ const NATURAL_EARTH = {
   licence: "Domaine public",
   modifications: "tracés simplifiés",
 };
+const WIKIDATA = { source: "Wikidata", adresse: "https://www.wikidata.org/", licence: "CC0 1.0, domaine public", modifications: "aucune" };
+const GCAT = {
+  source: "GCAT, Jonathan McDowell",
+  adresse: "https://planet4589.org/space/gcat/",
+  licence: "CC BY 4.0",
+  modifications: "tirs et satellites comptés par Orbitarium, mon autre site ; bases de la zone seulement",
+};
 const NASA = {
-  source: "NASA Earth Observatory, Blue Marble: Next Generation (2004)",
-  adresse: "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/",
+  source: "NASA Earth Observatory, Black Marble (2016)",
+  adresse: "https://science.nasa.gov/earth/earth-observatory/",
   licence: "Utilisation libre, source citée",
-  modifications: "assemblée en images plus grandes, un peu assombrie ; servie à l'origine par GIBS, le service d'images de la NASA",
+  modifications: "assemblée en images plus grandes, couleurs pâlies ; servie à l'origine par GIBS, le service d'images de la NASA",
 };
 
 function ligne(cellules) {
@@ -305,6 +312,8 @@ if (reponse.ok) {
     ...Object.entries(journee.sources).map(([cle, fiche]) => [NOMS[cle] ?? fiche.nom ?? cle, fiche]),
     ["Image satellite de la Terre", NASA],
     ["Terres, frontières et noms", NATURAL_EARTH],
+    ["Position des ports", WIKIDATA],
+    ["Bases de lancement", GCAT],
   ];
   document.getElementById("sources").append(
     ...sources.map(([nom, f]) =>

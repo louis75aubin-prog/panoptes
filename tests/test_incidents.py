@@ -127,7 +127,7 @@ def test_le_cercle_a_le_bon_rayon_et_se_referme():
 def test_pendant_un_incident_la_carte_ne_garde_que_les_incidents():
     vues = dict(re.findall(r'(\w+): \[([^\]]*)\]', CARTE.split("const VUES = {")[1].split("};")[0]))
     assert '"incidents"' in vues["bateaux"] and all('"incidents"' not in v for nom, v in vues.items() if nom != "bateaux")
-    assert 'unIncident() ? new Set(["incidents"])' in CARTE, "ni bateau, ni mer pas regardée, ni passage"
+    assert 'if (unIncident()) return new Set(["incidents"]);' in CARTE, "ni bateau, ni mer pas regardée, ni passage, ni port, ni route"
     assert 'jours.appliquer(vue() === "bateaux" && !unIncident())' in CARTE
     assert "[data-incident] :is(.jours, .pastille)" in (WEB / "style.css").read_text("utf-8")
 

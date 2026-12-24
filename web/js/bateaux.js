@@ -37,6 +37,23 @@ export function couches(couleur, jour = "") {
   ];
 }
 
+/**
+ * La place des points, invisible. MapLibre ne sait pas qu'un rond est là quand il pose un nom : il ne voit que les images.
+ * Chaque bateau reçoit donc une petite image transparente, et les noms s'écartent. Ils sont aussi dessinés dessous (carte.js).
+ */
+export const COUCHE_PLACE = "navires-place";
+export const place = (jour = "") => {
+  const suite = jour && `-${jour}`;
+  return {
+    id: COUCHE_PLACE + suite,
+    type: "symbol",
+    source: `navires${suite}`,
+    layout: { "icon-image": "place", "icon-allow-overlap": true, "icon-padding": 1, "icon-size": selonZoom(1.5, 0.7, 3, 1, 5, 2, 8, 3.2) },
+    paint: { "icon-opacity": 0 },
+  };
+};
+export const IMAGE_PLACE = { width: 4, height: 4, data: new Uint8Array(4 * 4 * 4) };
+
 const enLettres = (jour, forme) => new Date(`${jour}T12:00:00Z`).toLocaleDateString("fr-FR", { ...forme, timeZone: "UTC" });
 
 /** « le 24 novembre », ou « du 13 au 24 novembre » si la carte montre plusieurs jours. */

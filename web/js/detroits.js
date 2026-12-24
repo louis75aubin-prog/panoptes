@@ -4,11 +4,11 @@
 import { periode } from "./bateaux.js";
 import { nombre } from "./frise.js";
 
-export const COUCHES = ["detroits-cadre", "detroits"];
+export const COUCHES = ["detroits-cadre", "detroits", "detroits-noms"];
 export const SOURCES = ["detroits_cadres", "detroits"];
 const ZOOM_DU_CADRE = 4.7; // de loin, un rond. De près, il laisse la place au cadre où je compte.
 
-export function couches(couleur, police) {
+export function couches(couleur) {
   return [
     {
       id: COUCHES[0],
@@ -24,20 +24,28 @@ export function couches(couleur, police) {
       maxzoom: ZOOM_DU_CADRE,
       layout: {
         "icon-image": "detroit",
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-        "text-field": ["step", ["zoom"], "", 2.6, ["get", "court"]], // sur le globe entier, les noms se marcheraient dessus
-        "text-font": police,
-        "text-size": 12,
-        "text-variable-anchor": ["left", "right", "top", "bottom"],
-        "text-radial-offset": 1.1,
-        "text-justify": "auto",
-        "text-optional": true,
+        "icon-allow-overlap": true, // les noms, eux, l'évitent
       },
-      paint: { "text-color": couleur("avion"), "text-halo-color": couleur("mer"), "text-halo-width": 1.5 },
     },
   ];
 }
+
+/** Les noms, à part : carte.js les dessine sous les bateaux. */
+export const noms = (couleur, police) => ({
+  id: COUCHES[2],
+  type: "symbol",
+  source: SOURCES[1],
+  maxzoom: ZOOM_DU_CADRE,
+  layout: {
+    "text-field": ["step", ["zoom"], "", 2.6, ["get", "court"]], // sur le globe entier, les noms se marcheraient dessus
+    "text-font": police,
+    "text-size": 12,
+    "text-variable-anchor": ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"], // huit places autour du rond, pour en trouver une sans bateau
+    "text-radial-offset": 1.5, // assez loin de son propre rond pour ne pas le toucher
+    "text-justify": "auto",
+  },
+  paint: { "text-color": couleur("avion"), "text-halo-color": couleur("mer"), "text-halo-width": 1.5 },
+});
 
 /** Un rond sombre et deux rives : le signe des cartes pour un passage étroit. */
 export function pictogramme(couleur) {

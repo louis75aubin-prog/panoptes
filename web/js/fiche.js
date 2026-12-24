@@ -111,9 +111,14 @@ export function creerFiche(feuille, entourer, ensuite, quandLeGenreChange = () =
     $("fiche-source").replaceChildren(liens.length > 1 ? "Sources : " : "Source : ", ...liens.flatMap((lien, n) => (n ? [", ", lien] : [lien])));
   }
 
-  function ouvrir(texte, { genre = "point", lieu = null, figure = null } = {}) {
+  function ouvrir(texte, { genre = "point", lieu = null, figure = null, lien = null } = {}) {
     changer(genre);
     ecrire(texte);
+    $("fiche-lien").parentElement.hidden = !lien;
+    if (lien) {
+      $("fiche-lien").href = lien.adresse;
+      $("fiche-lien").firstChild.textContent = lien.nom;
+    }
     $("fiche-figure").replaceChildren(...(figure ? [figure] : []));
     $("fiche-details").open = false;
     entourer(lieu);

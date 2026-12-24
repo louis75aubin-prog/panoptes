@@ -14,7 +14,7 @@ export const sources = () => ({
   [SOURCE_DU_LIEU]: { type: "geojson", data: VIDE },
 });
 
-export function couches(couleur, police) {
+export function couches(couleur) {
   return [
     { id: COUCHES[0], type: "fill", source: SOURCE_DU_LIEU, paint: { "fill-color": couleur("avion"), "fill-opacity": 0.14 } },
     {
@@ -23,24 +23,28 @@ export function couches(couleur, police) {
       source: SOURCE_DU_LIEU,
       paint: { "line-color": couleur("avion"), "line-width": 1.5, "line-dasharray": [3, 3] }, // en pointillés : le lieu est approximatif
     },
-    {
-      id: COUCHES[2],
-      type: "symbol",
-      source: SOURCE,
-      layout: {
-        "text-field": ["step", ["zoom"], "", ZOOM_DES_NOMS, ["case", ["has", "point_count"], ["concat", ["to-string", ["get", "point_count"]], " incidents\nde câbles"], ["get", "court"]]],
-        "text-font": police,
-        "text-size": 12,
-        "text-variable-anchor": ["right", "left", "top", "bottom"],
-        "text-radial-offset": 1.5, // assez loin de son propre rond pour pouvoir passer dessous ou dessus
-        "text-justify": "auto",
-      },
-      paint: { "text-color": couleur("avion"), "text-halo-color": couleur("mer"), "text-halo-width": 1.5 },
-    },
-    // MapLibre place d'abord la couche du dessus : tous les ronds sont posés, puis les dates les évitent.
     { id: COUCHE, type: "symbol", source: SOURCE, layout: { "icon-image": "incident", "icon-allow-overlap": true } },
   ];
 }
+
+/**
+ * Les dates, à part : carte.js les dessine sous les bateaux.
+ * MapLibre place d'abord la couche du dessus : tous les ronds sont posés, puis les dates les évitent.
+ */
+export const noms = (couleur, police) => ({
+  id: COUCHES[2],
+  type: "symbol",
+  source: SOURCE,
+  layout: {
+    "text-field": ["step", ["zoom"], "", ZOOM_DES_NOMS, ["case", ["has", "point_count"], ["concat", ["to-string", ["get", "point_count"]], " incidents\nde câbles"], ["get", "court"]]],
+    "text-font": police,
+    "text-size": 12,
+    "text-variable-anchor": ["right", "left", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"],
+    "text-radial-offset": 1.5, // assez loin de son propre rond pour pouvoir passer dessous ou dessus
+    "text-justify": "auto",
+  },
+  paint: { "text-color": couleur("avion"), "text-halo-color": couleur("mer"), "text-halo-width": 1.5 },
+});
 
 /** Un rond sombre et un câble coupé en son milieu. */
 export function pictogramme(couleur) {
