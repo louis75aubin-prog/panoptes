@@ -1,0 +1,8 @@
+# Pour le MacBook Air (8 Go de mémoire)
+avions_pas_secondes = 60          # un point par avion et par minute
+cables_longueur_min_km = 5        # les plus courts sont invisibles à cette échelle
+telechargements_en_parallele = 3
+radar_bloc_pixels = 2048           # taille des carreaux de l'image radar
+radar_blocs_en_parallele = 3
+ia_filtres = 12                    # taille du réseau de neurones
+ia_pas = 3000                      # nombre de corrections pendant l'entraînement

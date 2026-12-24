@@ -1,0 +1,7 @@
+# La démo du site : un vrai test du moteur 1, déjà compté dans la vérification. Rien n'est recalculé autrement.
+# L'exemple est choisi parce qu'il est clair, pas au hasard. La démo dit donc aussi combien de fois le moteur se trompe.
+[test]
+lieu = "Au large du Danemark"
+image = "2026-11-29:kattegat_nord"
+heures = 3 # durée pendant laquelle le signal est caché
+navire = 1692 # numéro tiré au sort dans traces.py, sans lien avec son vrai numéro

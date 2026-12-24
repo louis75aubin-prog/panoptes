@@ -1,0 +1,19 @@
+# Une zone = un fichier. Pour en ajouter une, copie celui-ci et change les valeurs.
+nom = "Europe et Moyen-Orient"
+
+[limites]  # en degrés
+lat_min = 10.0
+lat_max = 72.0
+lon_min = -25.0
+lon_max = 65.0
+
+[sources]
+avions = "adsb.lol"
+navires = "Global Fishing Watch"
+cables = ["EMODnet", "OpenStreetMap"]
+
+# Eaux où l'on n'affiche aucun câble, même si une source en donne encore le tracé.
+[[eaux_masquees]]
+nom = "Eaux néerlandaises"
+mrgid = 5668  # numéro de ces eaux dans marineregions.org
+raison = "Tracés retirés de la diffusion publique par les autorités néerlandaises, pour protéger ces câbles"

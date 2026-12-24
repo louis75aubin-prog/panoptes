@@ -1,0 +1,20 @@
+# Moteur 1, ré-identification : retrouver sur l'image radar un navire dont le signal AIS s'est interrompu.
+# Réglé sur les deux images du 24 novembre 2026. Vérifié sur la Baltique (20 novembre) et le Kattegat (29 novembre).
+
+# Ce que j'attendais, écrit le 23 décembre 2026 avant de lancer la vérification. Ne pas modifier après coup.
+# Sur la journée de réglage : 81 % de bonnes réponses, contre 51 % en ligne droite.
+[attendu]
+part_juste_min = 0.70  # bonnes réponses, « aucun de ces points » compris
+avance_sur_la_ligne_droite_min = 0.15
+juste_quand_il_dit_80_min = 0.70  # pour les réponses données entre 70 et 90 %
+juste_quand_il_dit_80_max = 0.95
+juste_quand_il_designe_un_point_min = 0.85  # quand il désigne un point à 80 % ou plus
+
+# Il y a eu deux passages. Après le premier, les vraies enquêtes du 24 novembre ont montré que le moteur ignorait
+# les points brillants situés là où l'AIS est mal capté. Ils ont été ajoutés, et leur nombre et leur taille ont été
+# réappris sur le 24 novembre seulement. Les attentes ci-dessus n'ont pas changé. Mais les deux images de vérification
+# avaient déjà servi une fois : le deuxième passage est donc un peu moins « neuf » que le premier.
+[premier_passage]
+moteur = [555, 702]  # bonnes réponses, essais
+ligne_droite = [435, 702]
+moteur_quand_il_designe_un_point = [227, 237]

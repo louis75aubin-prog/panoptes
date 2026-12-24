@@ -1,0 +1,27 @@
+# Première zone de détection de Panoptès : l'entrée de la mer Baltique.
+nom = "Détroits danois"
+role = "Image de réglage : les règles ont été mises au point ici, donc ces résultats sont trop flatteurs."
+
+[limites]  # en degrés, le cadre autour de l'image radar
+lat_min = 54.75
+lat_max = 56.75
+lon_min = 10.4
+lon_max = 15.15
+
+[radar]
+hauteur_mer_m = 37  # la mer est 37 m au-dessus de l'altitude zéro du GPS (mesuré sur 97 navires)
+
+[sources]
+radar = "Copernicus Sentinel-1"
+ais = "Autorité maritime danoise"
+cotes = "OpenStreetMap"
+
+# Une image radar par jour étudié. Pour un autre jour, ajoute un bloc comme celui-ci.
+[[images]]
+jour = 2026-11-24
+nom = "S1D_IW_GRDH_1SDV_20261124T165233_20261124T165258_005612_00AC24"
+# Deux images plus anciennes, prises du même endroit de l'orbite : elles montrent ce qui ne bouge jamais.
+avant = [
+  "S1D_IW_GRDH_1SDV_20261112T165233_20261112T165258_005437_00A613",
+  "S1D_IW_GRDH_1SDV_20261031T165234_20261031T165259_005262_00A00B",
+]

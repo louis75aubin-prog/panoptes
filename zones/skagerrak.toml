@@ -1,0 +1,32 @@
+# Deuxième zone de détection : elle sert à vérifier les règles réglées sur les détroits danois.
+nom = "Skagerrak"
+role = "Première vérification, faite sans aucun réglage. Elle a révélé un défaut du tri, corrigé depuis avec elle : ce n'est donc plus une image neuve."
+
+[limites]  # en degrés, le cadre autour de l'image radar
+lat_min = 56.25
+lat_max = 58.2
+lon_min = 7.2
+lon_max = 12.1
+
+[radar]
+hauteur_mer_m = 39  # modèle EGM96, moyenne sur la zone : choisi avant de regarder les résultats
+
+[sources]
+radar = "Copernicus Sentinel-1"
+ais = "Autorité maritime danoise"
+cotes = "OpenStreetMap"
+
+# Ce que j'attendais, écrit avant le premier essai du 23 décembre 2026. Ne pas modifier après coup.
+[attendu]
+part_ratee_max = 0.10  # navires de l'AIS ratés par le radar
+part_ratee_grands_max = 0.03  # la même chose pour les navires de 60 m et plus
+part_gfw_retrouvee_min = 0.90
+ecart_median_max_m = 50
+
+[[images]]
+jour = 2026-11-24
+nom = "S1D_IW_GRDH_1SDV_20261124T053953_20261124T054018_005605_00ABE1"
+avant = [
+  "S1D_IW_GRDH_1SDV_20261112T053953_20261112T054018_005430_00A5CF",
+  "S1D_IW_GRDH_1SDV_20261031T053953_20261031T054018_005255_009FC5",
+]

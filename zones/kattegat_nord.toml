@@ -1,0 +1,39 @@
+# Quatrième image de détection : elle sert à vérifier la règle des positions AIS répétées, écrite le 23 décembre 2026.
+# Choisie car c'est un autre jour et une autre trajectoire (orbite 44), et celle qui a le plus de grands
+# navires selon Global Fishing Watch (95 de 60 m et plus) parmi les trajectoires jamais utilisées.
+nom = "Kattegat nord"
+role = "Troisième vérification, sur un autre jour et une autre trajectoire. Le programme n'avait jamais vu cette image. Un défaut au bord du cadre a été corrigé ensuite : il touchait un seul navire."
+
+[limites]  # en degrés, le cadre autour de l'image radar
+lat_min = 56.0
+lat_max = 58.0
+lon_min = 7.85
+lon_max = 12.75
+
+[radar]
+hauteur_mer_m = 38  # modèle EGM96, moyenne sur la zone : choisi avant de regarder les résultats
+
+[sources]
+radar = "Copernicus Sentinel-1"
+ais = "Autorité maritime danoise"
+cotes = "OpenStreetMap"
+
+# Ce que j'attendais, écrit le 23 décembre 2026 avant d'ouvrir l'image et l'AIS de ce jour. Ne pas modifier après coup.
+[attendu]
+part_ratee_max = 0.10  # navires de l'AIS ratés par le radar
+part_ratee_grands_max = 0.03  # la même chose pour les navires de 60 m et plus
+part_gfw_retrouvee_min = 0.90
+ecart_median_max_m = 50
+part_grands_jetes_max = 0.15  # navires de 60 m et plus que le tri jetterait sans leur AIS
+non_identifies_pour_10000_km2_max = 10
+# Pour les positions répétées 30 secondes ou plus, sur toute la journée. Les trois premières images : 88 à 95 %, et 2 à 9 %.
+part_repetitions_confirmees_min = 0.80  # la vitesse annoncée est celle que je calcule, à 2 nœuds près
+part_repetitions_a_l_arret_max = 0.15  # le navire annonce qu'il est arrêté : la règle s'est sans doute trompée
+
+[[images]]
+jour = 2026-11-29
+nom = "S1D_IW_GRDH_1SDV_20261129T170108_20261129T170133_005685_00AEAF"
+avant = [
+  "S1D_IW_GRDH_1SDV_20261117T170108_20261117T170133_005510_00A893",
+  "S1D_IW_GRDH_1SDV_20261105T170109_20261105T170134_005335_00A289",
+]

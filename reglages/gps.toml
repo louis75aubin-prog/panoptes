@@ -1,0 +1,12 @@
+# Carte du brouillage GPS probable. Réglée sur le 24 novembre 2026 seulement.
+# Les seuils de la règle sont dans src/panoptes/gps_juger.py.
+
+[jours]
+reglage = "2026-11-24"
+verification = "2026-12-10"
+
+[attendu]  # écrit AVANT de regarder le 10 décembre 2026, ne pas modifier
+fausses_alertes_region_calme_max = 0.01    # part des cases jugées d'Europe de l'Ouest
+alertes_confirmees_min = 0.90              # par l'autre moitié des avions
+calmes_contredites_max = 0.06              # le hasard seul en donne jusqu'à 0.05
+brouillages_du_jour_trouves_min = 0.95     # fabriqués : 1 avion sur 4 touché, toute la journée

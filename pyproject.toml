@@ -1,0 +1,20 @@
+[project]
+name = "panoptes"
+version = "0.1.0"
+description = "Carte de la mer, du ciel et du brouillage GPS, avec des données publiques et passées"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2", "pyarrow>=18", "rasterio>=1.4", "scipy>=1.14", "shapely>=2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+ia = ["torch>=2.10", "pyshp>=3"]  # seulement pour la V4 : environ 0,6 Go
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

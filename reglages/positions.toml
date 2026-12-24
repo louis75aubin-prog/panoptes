@@ -1,0 +1,13 @@
+# Moteur 2, positions inhabituelles : quels navires annoncés par l'AIS le radar ne voit-il pas ?
+# Réglé sur les deux images du 24 novembre 2026. Vérifié sur la Baltique (20 novembre) et le Kattegat (29 novembre).
+
+# Ce que j'attendais, écrit le 23 décembre 2026 avant de lancer la vérification. Ne pas modifier après coup.
+# Sur la journée de réglage : 0 vrai navire accusé sur 290, 1 261 fausses positions trouvées sur 1 450,
+# 0 navire accusé sur 1 326 horloges fausses.
+# Ces deux images ont déjà servi à vérifier le radar et le moteur 1. Je savais donc à peu près combien de navires
+# le radar y rate par taille, mais aucun réglage du moteur 2 ne vient d'elles.
+[attendu]
+vrais_navires_accuses_max = 0.02  # part des vrais navires déclarés absents
+fausses_positions_trouvees_min = 0.75  # toutes tailles
+fausses_positions_trouvees_30_m_min = 0.90  # navires de 30 m et plus
+horloges_fausses_accusees_max = 0.03

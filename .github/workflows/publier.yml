@@ -1,0 +1,41 @@
+# Publie le site sur GitHub Pages, seulement quand on appuie sur « Run workflow ».
+# À activer une fois : Settings > Pages > Source : « GitHub Actions ».
+# Le code vient du dépôt. Les données préparées viennent de la « release » nommée donnees : elles ne sont jamais dans Git.
+name: Publier
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: publication
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tout l'historique, pour le vérifier aussi
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python3 -m panoptes.site_preparer --depot
+      - run: pip install --quiet -e ".[dev]"
+      - run: python3 -m pytest -q # sans données ici : les tests qui en ont besoin sont sautés
+      - run: gh release download donnees --pattern donnees.zip --dir "$RUNNER_TEMP"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 -m panoptes.site_preparer --zip "$RUNNER_TEMP/donnees.zip"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: data/publication/site
+      - id: publication
+        uses: actions/deploy-pages@v5

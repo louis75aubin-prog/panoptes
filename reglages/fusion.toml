@@ -1,0 +1,39 @@
+# V5, fusion : relier un navire sans AIS à un câble ou à un autre navire sans AIS, avec un score qui se recalcule à la main.
+# Règles choisies sur les 15 premiers jours de novembre 2026. Vérifiées une seule fois sur les jours 16 à 30.
+# Le 24 est mis à part : c'est le jour montré sur la carte.
+
+[jours]
+mois = "2026-11"
+reglage = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+verification = [16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30]
+
+[regles]
+voisinage_km = 100  # on compare aux navires vus à moins de 100 km, les autres jours
+tailles_m = [30, 60, 100, 150]  # un petit bateau n'est comparé qu'aux petits : ils sont plus souvent sans AIS
+cable_km = 1  # plus loin, le câble ne compte pas
+cable_precision_km = 0.5  # les tracés sont simplifiés à 500 m : dessous, on ne distingue plus rien
+cable_segment_max_km = 100  # certains câbles sont dessinés d'un seul trait de 2 000 km : leur vraie place est inconnue
+voisin_min_km = 0.3  # plus près, c'est sans doute le même navire compté deux fois
+voisin_km = 2
+fixe_km = 0.2  # sans AIS au même endroit un autre jour : sans doute un objet fixe, ou un navire à l'ancre
+ordinaires_min = 30  # avec moins de 30 navires de cette taille autour, on ne juge pas
+seuil = 8  # 8 points : aussi rare que 8 fois « pile » de suite, soit 1 chance sur 256
+melange_degres = 2  # taille des cases du mélange au hasard, proche du rayon de 100 km
+
+# Avec des cases de 1°, 61 % seulement des navires sans AIS pouvaient changer de place dans le mélange, contre
+# 80 % avec 2°. J'ai donc pris 2°. La part due au hasard ne change presque pas : 88 %, 84 %, et 86 % avec 4°.
+
+[croisement]
+meme_navire_km = 0.6  # mon point et celui de GFW désignent le même navire s'ils sont à moins de 600 m
+candidat_min = 0.8  # une enquête relie un signal interrompu à un point seulement si elle en est sûre à 80 %
+
+# Ce que j'attendais, écrit le 24 décembre 2026 avant de lancer la vérification. Ne pas modifier après coup.
+# Sur les jours de réglage, 84 % des dossiers apparaissent aussi quand on mélange les étiquettes au hasard.
+# Mes tests ont trouvé une erreur avant la vérification : les longs câbles étaient tracés comme des cordes droites à
+# travers la Terre. Corrigée, puis réglage remesuré (toujours 84 %). Les attentes n'ont pas bougé.
+# Avant d'écrire ces règles, j'avais déjà regardé, sur tout le mois, la part de navires sans AIS par taille.
+[attendu]
+part_due_au_hasard_min = 0.75
+part_due_au_hasard_max = 0.95
+tirages_aussi_hauts_max = 0.05  # part des mélanges qui donnent autant de dossiers que la réalité
+navires_caches_trouves_min = 0.35  # navires connus près d'un câble, si leur AIS se taisait

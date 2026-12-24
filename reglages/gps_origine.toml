@@ -1,0 +1,12 @@
+# Zone d'origine du brouillage GPS. Réglée sur le 24 novembre 2026 seulement.
+# Les réglages du calcul sont dans src/panoptes/gps_origine.py.
+
+[jours]
+reglage = "2026-11-24"
+verification = "2026-12-10"
+
+[attendu]  # écrit AVANT de lancer le moteur sur le 10 décembre 2026, ne pas modifier
+zones_justes_min = 0.80            # la zone à 80 % contient un faux brouilleur au moins 8 fois sur 10
+avance_sur_methode_simple_min = 0.25
+brouilleurs_retrouves_min = 0.60
+zones_fausses_par_essai_max = 0.05 # quand il n'y a aucun brouilleur

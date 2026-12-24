@@ -1,0 +1,8 @@
+# Pour le Mac mini (24 Go de mémoire)
+avions_pas_secondes = 10          # toutes les positions disponibles
+cables_longueur_min_km = 1
+telechargements_en_parallele = 4
+radar_bloc_pixels = 4096
+radar_blocs_en_parallele = 6
+ia_filtres = 24
+ia_pas = 12000

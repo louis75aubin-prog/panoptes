@@ -1,0 +1,35 @@
+# Licences
+
+Un fichier de données n'est publié que s'il est dans ce tableau : `site_preparer.py` le lit et refuse les autres.
+
+Le site est gratuit, sans publicité et **non commercial** : Global Fishing Watch et xView3 l'exigent.
+
+## Données du site
+
+| Fichiers | Vient de | Licence | Ce que j'ai changé |
+|---|---|---|---|
+| `avions/*.bin` | [adsb.lol](https://github.com/adsblol/globe_history_2026) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | une position par minute, sans aucun numéro d'avion |
+| `gps_*.geojson`, `gris_ciel.geojson` | [adsb.lol](https://github.com/adsblol/globe_history_2026) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | bilans par case, calculés par Panoptès |
+| `navires.geojson`, `passages.geojson`, `gris_mer.geojson` | [Global Fishing Watch](https://globalfishingwatch.org) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) | découpé à la zone et au jour |
+| `panoptes.geojson`, `panoptes_bord.geojson` | Copernicus Sentinel-1, AIS de l'[autorité maritime danoise](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy), comparés à [Global Fishing Watch](https://globalfishingwatch.org) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) | navires détectés par Panoptès, sans nom ni numéro |
+| `enquetes/*.json` | Copernicus Sentinel-1, AIS de l'[autorité maritime danoise](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy) | données ouvertes, sans licence nommée | trajets imaginés par Panoptès, sans nom ni numéro |
+| `demo.json`, `demo_radar.jpg` | Copernicus Sentinel-1, AIS de l'[autorité maritime danoise](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy) | données ouvertes, sans licence nommée | un morceau d'image et un trajet de cargo, sans nom ni numéro |
+| `cables_emodnet.geojson` | [EMODnet](https://emodnet.ec.europa.eu/en/human-activities), assemblé par Cogea Srl | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | découpé, simplifié à 500 m, eaux néerlandaises retirées |
+| `cables_openstreetmap.geojson` | [© les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | découpé, simplifié à 500 m, eaux néerlandaises retirées |
+| `cables_eaux_masquees.geojson` | [Marine Regions](https://www.marineregions.org/), Flanders Marine Institute | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | contour simplifié à 1 km |
+| `fond/*.geojson` | [Natural Earth](https://www.naturalearthdata.com/) | domaine public | simplifié, noms en français |
+| `journee.json` | toutes les sources de ce tableau, et [xView3-SAR](https://iuu.xview.us/) pour les résultats de l'IA | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) pour l'IA, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) pour le GPS | nombres et textes calculés par Panoptès ; aucune étiquette de xView3 |
+
+- **ODbL** : le site contient des informations d'adsb.lol et d'OpenStreetMap, disponibles ici sous l'Open Database License.
+  Une base faite avec ces fichiers doit garder la même licence.
+- **Sentinel-1** : « Contains modified Copernicus Sentinel data 2026 ». Images copiées depuis Microsoft Planetary Computer.
+- **AIS danois** : ces données ne doivent jamais servir à identifier des personnes. Les bateaux de
+  plaisance et ceux de moins de 15 m sont retirés.
+- **Dates et adresses exactes** : la page « Sources et limites » du site.
+
+## Dans le dépôt
+
+| Fichiers | Vient de | Licence |
+|---|---|---|
+| `web/vendor/maplibre-gl/` | [MapLibre GL JS](https://maplibre.org/) | BSD-3-Clause, texte dans `web/vendor/maplibre-gl/LICENSE.txt` |
+| tout le reste | Panoptès | pas encore choisie : par défaut, tous droits réservés |

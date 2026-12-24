@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Sources et limites, Panoptès</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="icone.svg" type="image/svg+xml" />
+    <script type="module" src="js/sources.js"></script>
+  </head>
+  <body class="page-texte">
+    <a class="bouton-rond retour" href="./#disparus" aria-label="Retour à la carte" title="Retour à la carte">
+      <svg class="trait" viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 3.5-6.5 6.5 6.5 6.5" /></svg>
+    </a>
+    <h1>Sources et limites</h1>
+    <p>
+      Presque tout ce que montre cette carte vient d'autres personnes. Seuls les points verts, les enquêtes et les positions vérifiées
+      sont le travail de Panoptès. Les données sont passées, jamais en direct.
+    </p>
+
+    <h2>D'où viennent les données</h2>
+    <div class="tableau">
+      <table>
+        <thead>
+          <tr><th>Donnée</th><th>Source</th><th>Licence</th><th>Ce qui a été modifié</th></tr>
+        </thead>
+        <tbody id="sources"></tbody>
+      </table>
+    </div>
+
+    <section id="bilan" hidden>
+      <h2>Mes détections, mesurées</h2>
+      <p>
+        Une première image a servi à régler les règles, les autres à les vérifier. La dernière colonne des tableaux répond à
+        une question : si les navires confirmés n'avaient pas eu d'AIS, combien mon tri en aurait-il jetés par erreur ?
+      </p>
+    </section>
+    <template id="modele-bilan">
+      <h3 data-partie="zone"></h3>
+      <p data-partie="role"></p>
+      <p data-partie="resume"></p>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Navires de l'AIS, par taille</th><th>Présents</th><th>Ratés par le radar</th><th>Jetés par le tri sans leur AIS</th></tr>
+          </thead>
+          <tbody data-partie="tailles"></tbody>
+        </table>
+      </div>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Que sont les points brillants ?</th><th>Points</th></tr>
+          </thead>
+          <tbody data-partie="points"></tbody>
+        </table>
+      </div>
+    </template>
+
+    <section id="essais" hidden>
+      <h2>Mes enquêtes, mesurées</h2>
+      <p>
+        Quand le signal d'un navire s'interrompt, le moteur imagine 500 trajets possibles, en copiant ce que de vrais
+        navires ont fait au même endroit un autre jour. Il compare ensuite l'arrivée avec les points de l'image radar qui
+        n'ont pas d'AIS. Pour mesurer ses erreurs, j'ai caché l'AIS de navires dont je connaissais la vraie position.
+      </p>
+      <p id="essais-resume"></p>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr>
+              <th>AIS caché pendant</th><th>Bonnes réponses du moteur</th><th>En ligne droite</th>
+              <th>Navires retrouvés par le moteur</th><th>Retrouvés en ligne droite</th>
+            </tr>
+          </thead>
+          <tbody id="essais-durees"></tbody>
+        </table>
+      </div>
+      <p>
+        Une bonne réponse peut être « aucun de ces points », quand le navire est sorti de l'image. Les deux dernières
+        colonnes ne comptent que les navires qui avaient bien leur point sur l'image.
+      </p>
+      <h3>Quand il annonce 80 %, a-t-il raison 8 fois sur 10 ?</h3>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Probabilité annoncée</th><th>En moyenne</th><th>Il avait raison</th><th>Réponses</th></tr>
+          </thead>
+          <tbody id="essais-tranches"></tbody>
+        </table>
+      </div>
+      <p>
+        Ces essais utilisent des navires ordinaires, près des antennes. Un navire qui couperait son signal exprès pourrait
+        se conduire autrement, et le moteur se tromperait alors plus souvent.
+      </p>
+    </section>
+
+    <section id="essais-positions" hidden>
+      <h2>Mes positions vérifiées, mesurées</h2>
+      <p>
+        Pour chaque navire annoncé par son AIS, le moteur cherche un écho à l'endroit annoncé. S'il n'y en a pas, il ne
+        dit « absent » que si le navire est assez grand pour l'état de la mer, si aucun voisin ne le cache, et si une
+        horloge fausse n'explique pas tout.
+      </p>
+      <p id="essais-positions-resume"></p>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr>
+              <th>Essai</th><th>Nombre</th><th>Le moteur dit «&nbsp;absent&nbsp;»</th><th>La méthode simple dit «&nbsp;absent&nbsp;»</th>
+              <th>Il faudrait</th>
+            </tr>
+          </thead>
+          <tbody id="essais-positions-genres"></tbody>
+        </table>
+      </div>
+      <p>La méthode simple dit « absent » dès qu'il n'y a aucun point brillant à l'endroit annoncé.</p>
+      <h3>Fausses positions trouvées, selon la taille</h3>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Longueur du navire</th><th>Fausses positions</th><th>Trouvées</th></tr>
+          </thead>
+          <tbody id="essais-positions-tailles"></tbody>
+        </table>
+      </div>
+      <p>
+        Les fausses positions sont tirées au hasard en mer. Quelqu'un qui triche choisirait peut-être un endroit plus
+        malin, par exemple contre un autre navire : le moteur répondrait alors « caché par un voisin ».
+      </p>
+    </section>
+
+    <section id="essais-gps" hidden>
+      <h2>Mon brouillage GPS, mesuré</h2>
+      <p>
+        Chaque avion annonce deux notes sur son GPS : NIC, la confiance dans sa position, et NACp, sa précision. Je compte
+        les avions dont une note passe sous le minimum demandé aux avions par la règle américaine. Un avion en panne depuis plus de
+        30 minutes ne compte pas : il a pu être brouillé très loin de là. Une case devient rouge si le hasard a moins
+        d'une chance sur 10 000 de l'expliquer.
+      </p>
+      <p id="essais-gps-resume"></p>
+      <h3>Brouillages fabriqués, puis cherchés</h3>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Avions touchés</th><th>Durée</th><th>Essais</th><th>Brouillages trouvés</th><th>Cases trouvées</th></tr>
+          </thead>
+          <tbody id="essais-gps-fabriques"></tbody>
+        </table>
+      </div>
+      <p>
+        J'ai abîmé exprès les notes d'une partie des avions, dans un cercle de 150 km de rayon en Europe de l'Ouest. Un
+        brouillage court et faible m'échappe presque toujours.
+      </p>
+    </section>
+
+    <section id="essais-origines" hidden>
+      <h2>Mes zones d'origine du brouillage, mesurées</h2>
+      <p>
+        Je compte où les avions perdent leur GPS, et où ils volent sans le perdre. J'imagine ensuite un brouilleur à chaque
+        endroit de la carte, avec neuf portées possibles. Un avion bas ne capte pas un brouilleur lointain, caché par la
+        courbure de la Terre. Je garde les endroits qui expliquent le mieux les pertes : ils forment la zone jaune. Là où aucun
+        avion ne vole, rien n'exclut un brouilleur, donc la zone s'agrandit.
+      </p>
+      <p id="essais-origines-resume"></p>
+      <h3>Faux brouilleurs, puis cherchés</h3>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Brouilleurs à la fois</th><th>Un côté sans avions</th><th>Zones justes</th><th>Brouilleurs retrouvés</th><th>Méthode simple : cercles justes</th></tr>
+          </thead>
+          <tbody id="essais-origines-cas"></tbody>
+        </table>
+      </div>
+      <p>
+        Une zone est « juste » si un faux brouilleur est vraiment dedans. La méthode simple met un cercle de même taille au
+        milieu des cases rouges : elle se trompe dès qu'un côté n'a pas d'avions.
+      </p>
+      <p>
+        Les faux brouilleurs sont plus simples que les vrais, et je n'ai pas de liste sûre de la position des vrais. Une vraie
+        zone peut donc être fausse plus souvent que dans ce tableau. Comparaison extérieure : la presse cite
+        <a href="https://www.defensenews.com/global/europe/2025/07/02/researchers-home-in-on-origins-of-russias-baltic-gps-jamming/">deux
+        régions qui reviennent souvent en 2025</a>, celle de Kaliningrad et celle de Saint-Pétersbourg. Le 24 novembre 2026, une de
+        mes zones contient Kaliningrad, une autre s'arrête juste à l'ouest de Saint-Pétersbourg.
+      </p>
+    </section>
+
+    <section id="essais-ia" hidden>
+      <h2>Une IA contre mon détecteur classique</h2>
+      <p>
+        J'ai entraîné un petit réseau de neurones à trouver les navires sur des images radar, puis je l'ai comparé à mon
+        détecteur classique, le CFAR, qui cherche ce qui brille plus que la mer autour. Les règles ont été écrites avant
+        l'entraînement, et l'examen a été passé une seule fois.
+      </p>
+      <p id="essais-ia-resume"></p>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Détecteur</th><th>Navires trouvés</th><th>Fausses alertes</th><th>Note, 1 au mieux</th></tr>
+          </thead>
+          <tbody id="essais-ia-joueurs"></tbody>
+        </table>
+      </div>
+      <p>
+        L'IA ne trouve pas beaucoup plus de navires, elle donne surtout moins de fausses alertes. Le CFAR est ici sans le tri que
+        j'applique ensuite aux détections de la carte. Les navires de la carte viennent toujours du CFAR et de ce tri, pas de l'IA.
+      </p>
+      <p>
+        Les bonnes réponses viennent de <a href="https://iuu.xview.us/">xView3-SAR</a>
+        (<a href="https://arxiv.org/abs/2206.00897">Paolo et al., 2022</a>), licence
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, usage non commercial. Les images sont
+        celles de Copernicus Sentinel-1.
+      </p>
+    </section>
+
+    <section id="essais-fusion" hidden>
+      <h2>Mes dossiers valent-ils mieux que le hasard ?</h2>
+      <p>
+        J'ai essayé de relier chaque navire sans AIS à un câble ou à un autre navire sans AIS. J'appelle ça un dossier. La plupart
+        sont dus au hasard : je ne les montre donc pas sur la carte, seulement cette mesure. Personne ne connaît la vraie réponse. Je
+        mélange donc au hasard les étiquettes « sans AIS » entre des navires de même taille, au même endroit et le même jour, puis
+        je recompte. Les navires encore en dossier le sont par hasard.
+      </p>
+      <div class="tableau">
+        <table class="nombres">
+          <thead>
+            <tr><th>Navires comptés</th><th>En vrai</th><th>Au hasard</th><th>Part du hasard</th></tr>
+          </thead>
+          <tbody id="essais-fusion-mesures"></tbody>
+        </table>
+      </div>
+      <p id="essais-fusion-resume"></p>
+      <p id="essais-fusion-croisement"></p>
+    </section>
+
+    <h2>Ce que la carte ne dit pas</h2>
+    <ul>
+      <li>
+        Un navire sans AIS n'est pas une accusation. Il peut être à l'ancre, en pêche, en train de réparer un câble, ou trop petit
+        pour être obligé d'émettre.
+      </li>
+      <li>
+        Une case rouge montre où des avions perdent leur GPS, pas où se trouve le brouilleur ni qui l'utilise. Un avion à
+        10 km d'altitude capte jusqu'à 400 km environ. Une panne ou une manœuvre peut aussi faire baisser les notes d'un avion.
+      </li>
+      <li>
+        Une zone jaune dit d'où vient probablement le brouillage. Ce n'est ni un point, ni une accusation : elle couvre souvent
+        plusieurs pays, et ne dit pas qui brouille. Deux brouilleurs proches peuvent se confondre en une seule zone.
+      </li>
+      <li>
+        Sans couleur ne veut pas dire « tout va bien ». Dans quelques cases, des avions sont touchés sans que ce soit assez
+        net pour une alerte : la fiche dit alors « Un doute, pas une alerte ».
+      </li>
+      <li>
+        Je ne vois pas le « leurrage », quand un faux signal donne une fausse position : l'avion croit alors que son GPS
+        marche bien. Je ne vois pas non plus un avion qui cesse complètement d'émettre.
+      </li>
+      <li>
+        Une zone grise est une zone où l'on capte trop peu d'avions pour conclure. Pas de données ne veut pas dire
+        qu'il ne se passe rien.
+      </li>
+      <li>Un avion peut couper son signal ou envoyer une position fausse. La carte montre ce qui a été capté.</li>
+      <li>L'identité des avions et des navires est supprimée : on ne peut suivre ni une personne ni un appareil précis.</li>
+      <li>
+        Une enquête porte sur un navire de travail de 15 m ou plus, jamais sur un bateau de plaisance, et sans nom ni
+        numéro. Les trajets jaunes sont imaginés, personne ne les a observés. Un signal interrompu n'a rien de suspect : le
+        plus souvent, le navire est trop loin des antennes.
+      </li>
+      <li>
+        Une enquête ne dit rien si aucun satellite n'est passé. Un « point A » est une probabilité, pas une preuve.
+      </li>
+      <li>
+        Une croix montre un navire annoncé par son AIS, mais que je ne vois pas au radar. Grise, elle veut dire que je ne
+        conclus rien. Jaune, le radar aurait dû le voir : position fausse, GPS brouillé ou erreur dans le message, je ne
+        sais pas laquelle.
+      </li>
+      <li>
+        Je vérifie seulement les navires annoncés en mer, dans les cadres verts, à la minute de l'image. Un navire dont la
+        position saute à plus de 60 nœuds à ce moment-là n'est pas jugé.
+      </li>
+      <li>
+        Les points bleus sont des détections de Global Fishing Watch, faites par ordinateur sur des images radar du
+        satellite Sentinel-1. Il en manque : la plupart des bateaux de moins de 15 m, tout ce qui est à moins de 1 km
+        des côtes, et toute la mer que le satellite n'a pas regardée ce jour-là. Il y a aussi de fausses détections.
+      </li>
+      <li>
+        « Sans AIS associé » veut dire qu'aucun signal de position n'a été relié au navire avec assez de certitude.
+        Beaucoup de bateaux n'ont pas l'obligation d'émettre, et l'association peut se tromper.
+      </li>
+      <li>
+        Un « non identifié » vert est un point brillant que rien n'explique : ni AIS, ni objet fixe connu, ni défaut de
+        l'image. Ce peut être un petit bateau, un objet flottant, une barge tirée par un remorqueur, un rocher ou une autre
+        fausse alerte. Je n'en montre pas là où l'AIS est mal capté, ni près d'un navire dont l'AIS répète une vieille
+        position. Les bateaux de plaisance et ceux de moins de 15 m reconnus par l'AIS sont cachés.
+      </li>
+      <li>
+        Le radar dessine à côté de sa vraie place tout ce qui bouge. Un camion sur un pont apparaît dans l'eau : j'écarte
+        donc les points où un véhicule d'une route ou d'un rail proche a pu être dessiné. Un vrai navire peut être écarté
+        avec eux.
+      </li>
+      <li>
+        Le trait de côte du globe est simplifié : un navire proche du rivage peut sembler posé sur la terre. La
+        détection, elle, utilise un trait de côte précis.
+      </li>
+      <li>
+        Un navire est montré là où il était au passage du satellite. Il ne bouge pas avec l'heure de la frise. Là où deux
+        cadres verts se croisent, le même navire peut apparaître deux fois, à deux heures différentes.
+      </li>
+      <li>
+        Les câbles sont ceux connus aujourd'hui, pas ceux du jour choisi. La couche est incomplète, surtout au
+        Moyen-Orient et en mer Noire, et certains tracés sont coupés.
+      </li>
+      <li>
+        Les câbles des eaux néerlandaises sont masqués exprès : les autorités ont retiré ces tracés pour les protéger.
+      </li>
+      <li>
+        Les frontières viennent de Natural Earth, qui dessine qui contrôle le terrain. Celles qui sont contestées sont
+        en pointillés. Ce n'est pas une prise de position.
+      </li>
+      <li>Cette carte ne sert ni à naviguer, ni à creuser, ni à jeter l'ancre.</li>
+    </ul>
+
+    <h2>Avions captés, heure par heure</h2>
+    <p>Moyenne des avions captés chaque minute, en heure UTC.</p>
+    <div class="tableau">
+      <table class="nombres">
+        <thead>
+          <tr><th>Heure</th><th>Tous</th><th>Au sol</th><th>Moins de 3 000 m</th><th>3 000 à 9 000 m</th><th>Plus de 9 000 m</th></tr>
+        </thead>
+        <tbody id="heures"></tbody>
+      </table>
+    </div>
+
+    <h2>Outils</h2>
+    <p>
+      Globe : <a href="vendor/maplibre-gl/LICENSE.txt">MapLibre GL JS</a> (licence BSD-3-Clause). Police : celle de ton appareil,
+      San Francisco sur un Mac. Tout vient de ce site : la carte n'en contacte aucun autre, et ne te suit pas.
+    </p>
+  </body>
+</html>

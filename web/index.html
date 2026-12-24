@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Les mêmes règles que dans serveur.py : une page en ligne ne peut pas les envoyer autrement. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+    />
+    <meta name="description" content="Où sont passés les bateaux qui n'émettent plus ? Une journée passée de la mer et du ciel, avec des données publiques." />
+    <title>Panoptès</title>
+    <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="icone.svg" type="image/svg+xml" />
+    <script type="module" src="js/carte.js"></script>
+  </head>
+  <!-- data-vue dit ce qui est à l'écran : demo, disparus, gps ou tout. -->
+  <body class="page-carte" data-vue="demo">
+    <main>
+      <div id="carte" role="region" aria-label="Globe"></div>
+      <p id="chargement">Chargement de la carte</p>
+      <p id="message" role="alert" hidden></p>
+
+      <section id="demo" class="demo" aria-labelledby="demo-badge" hidden>
+        <header>
+          <p id="demo-badge">Test : je connais la réponse</p>
+          <button id="demo-passer" class="bouton-texte" type="button">Passer</button>
+        </header>
+        <p id="demo-phrase" aria-live="polite"></p>
+        <p id="demo-detail" class="note" hidden></p>
+        <div id="demo-etapes" class="etapes" aria-hidden="true"></div>
+        <button id="demo-finir" class="bouton-plein" type="button" hidden>Voir la carte</button>
+      </section>
+    </main>
+
+    <aside id="panneau" class="panneau bas" aria-label="Choix et explications">
+      <button id="poignee" class="poignee" type="button" aria-controls="contenu" aria-expanded="false" aria-label="Agrandir ou réduire le panneau"></button>
+      <div id="contenu">
+        <div id="accueil">
+          <header>
+            <h1>Panoptès</h1>
+            <p id="jour" class="jour">Chargement</p>
+          </header>
+
+          <fieldset id="choix" class="segments">
+            <legend class="invisible">Que montrer ?</legend>
+            <label><input type="radio" name="vue" value="disparus" checked /><span>Bateaux disparus</span></label>
+            <label><input type="radio" name="vue" value="gps" /><span>GPS brouillé</span></label>
+            <label><input type="radio" name="vue" value="tout" /><span>Tout voir</span></label>
+          </fieldset>
+
+          <section class="vue" data-pour="disparus">
+            <p id="phrase-disparus"></p>
+            <div class="liste">
+              <label class="rang">
+                <span class="cle cle-signal"></span>
+                <span>Navire</span>
+                <select name="enquete">
+                  <option value="">Choisir</option>
+                </select>
+                <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+              </label>
+            </div>
+            <details>
+              <summary>En savoir plus</summary>
+              <p>Un losange jaune marque le dernier signal reçu. Touche-le pour chercher où le navire a pu aller.</p>
+              <p>Un signal coupé n'a rien de suspect : beaucoup de navires sont juste trop loin des antennes.</p>
+              <p>Les cadres verts sont mes images radar. Ailleurs, je n'ai pas regardé : ça ne veut pas dire qu'il ne se passe rien.</p>
+              <p id="essais-disparus"></p>
+            </details>
+          </section>
+
+          <section class="vue" data-pour="gps">
+            <p id="phrase-gps"></p>
+            <div class="liste">
+              <label class="rang">
+                <span class="cle cle-brouillage"></span>
+                <span>Lieu</span>
+                <select name="lieu_gps">
+                  <option value="">Choisir</option>
+                </select>
+                <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+              </label>
+            </div>
+            <details>
+              <summary>En savoir plus</summary>
+              <p class="paliers">
+                <b>Part des avions touchés</b>
+                <span><i></i>moins de 20&nbsp;%</span><span><i></i>20 à 50&nbsp;%</span><span><i></i>plus de 50&nbsp;%</span>
+              </p>
+              <p id="bilan-gps"></p>
+              <p id="bilan-origines"></p>
+              <p>En gris, trop peu d'avions pour juger : ça ne veut pas dire qu'il ne se passe rien.</p>
+            </details>
+          </section>
+
+          <section class="vue" data-pour="tout">
+            <p>Avions, navires, câbles et GPS brouillé, le même jour.</p>
+            <details>
+              <summary>Légende et couches</summary>
+              <form id="filtres">
+                <fieldset>
+                  <legend>Ciel</legend>
+                  <div class="liste">
+                    <label class="rang">
+                      <span class="cle cle-point"></span>
+                      <span>Avions captés</span>
+                      <input type="checkbox" role="switch" name="avions" checked />
+                    </label>
+                    <label class="rang sous-reglage">
+                      <span>Altitude</span>
+                      <select name="tranche">
+                        <option value="toutes">Toutes</option>
+                        <option value="haute">Plus de 9 000 m</option>
+                        <option value="moyenne">3 000 à 9 000 m</option>
+                        <option value="basse">Moins de 3 000 m</option>
+                        <option value="sol">Au sol</option>
+                        <option value="inconnue">Inconnue</option>
+                      </select>
+                      <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+                    </label>
+                    <label class="rang">
+                      <span class="cle cle-gris"></span>
+                      <span>Ciel sans données</span>
+                      <input type="checkbox" role="switch" name="gris" checked />
+                    </label>
+                  </div>
+                </fieldset>
+
+                <fieldset data-si="gps">
+                  <legend>GPS</legend>
+                  <div class="liste">
+                    <label class="rang">
+                      <span class="cle cle-brouillage"></span>
+                      <span>Brouillage probable</span>
+                      <input type="checkbox" role="switch" name="brouillage" checked />
+                    </label>
+                    <label class="rang" data-si="origines">
+                      <span class="cle cle-origine"></span>
+                      <span>Origine probable</span>
+                      <input type="checkbox" role="switch" name="origines" checked />
+                    </label>
+                    <label class="rang">
+                      <span class="cle cle-gps-gris"></span>
+                      <span>Trop peu d'avions</span>
+                      <input type="checkbox" role="switch" name="gps_gris" checked />
+                    </label>
+                  </div>
+                </fieldset>
+
+                <fieldset data-si="navires">
+                  <legend>Mer</legend>
+                  <div class="liste">
+                    <label class="rang">
+                      <span class="cle cle-navire"></span>
+                      <span>Navires, AIS associé</span>
+                      <input type="checkbox" role="switch" name="navires_ais" checked />
+                    </label>
+                    <label class="rang">
+                      <span class="cle cle-navire cle-vide"></span>
+                      <span>Navires, sans AIS associé</span>
+                      <input type="checkbox" role="switch" name="navires_sans" checked />
+                    </label>
+                    <label class="rang">
+                      <span class="cle cle-gris cle-gris-mer"></span>
+                      <span>Mer non regardée</span>
+                      <input type="checkbox" role="switch" name="gris_mer" checked />
+                    </label>
+                  </div>
+                </fieldset>
+
+                <fieldset data-si="panoptes">
+                  <legend>Mes détections</legend>
+                  <div class="liste">
+                    <label class="rang">
+                      <span class="cle cle-navire cle-panoptes"></span>
+                      <span>Confirmés par l'AIS</span>
+                      <input type="checkbox" role="switch" name="panoptes_ais" checked />
+                    </label>
+                    <label class="rang">
+                      <span class="cle cle-navire cle-panoptes cle-vide"></span>
+                      <span>Non identifiés</span>
+                      <input type="checkbox" role="switch" name="panoptes_sans" checked />
+                    </label>
+                    <label class="rang" data-si="enquetes">
+                      <span class="cle cle-signal"></span>
+                      <span>Signaux interrompus</span>
+                      <input type="checkbox" role="switch" name="signaux" checked />
+                    </label>
+                    <label class="rang" data-si="positions">
+                      <span class="cle cle-croix"></span>
+                      <span>Annoncés, pas vus</span>
+                      <input type="checkbox" role="switch" name="non_vus" checked />
+                    </label>
+                    <label class="rang sous-reglage" data-si="positions">
+                      <span>Navire</span>
+                      <select name="non_vu">
+                        <option value="">Choisir</option>
+                      </select>
+                      <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+                    </label>
+                  </div>
+                  <div id="voir-zones" class="liste"></div>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Câbles sous-marins</legend>
+                  <div class="liste">
+                    <label class="rang">
+                      <span class="cle cle-telecom"></span>
+                      <span>Télécom</span>
+                      <input type="checkbox" role="switch" name="telecom" checked />
+                    </label>
+                    <label class="rang">
+                      <span class="cle cle-electrique"></span>
+                      <span>Électrique</span>
+                      <input type="checkbox" role="switch" name="electrique" checked />
+                    </label>
+                    <label class="rang">
+                      <span class="cle cle-inconnu"></span>
+                      <span>Type inconnu</span>
+                      <input type="checkbox" role="switch" name="inconnu" checked />
+                    </label>
+                  </div>
+                  <div class="liste">
+                    <label class="rang">
+                      <span>Câbles hors service</span>
+                      <input type="checkbox" role="switch" name="hors_service" />
+                    </label>
+                    <label class="rang">
+                      <span>Doublons probables</span>
+                      <input type="checkbox" role="switch" name="doublons" />
+                    </label>
+                  </div>
+                </fieldset>
+              </form>
+            </details>
+            <details>
+              <summary>En savoir plus</summary>
+              <p><b>Ciel.</b> <span id="part-gris"></span> est sans données, surtout les mers et les pays avec peu d'antennes. Ça ne veut pas dire qu'il ne se passe rien.</p>
+              <p data-si="navires"><b>Mer.</b> Les points bleus viennent de Global Fishing Watch. Le satellite n'a pas regardé <span id="part-mer"></span> ce jour-là.</p>
+              <p data-si="navires">« Sans AIS associé » ne prouve rien : beaucoup de bateaux n'ont pas à émettre leur position.</p>
+              <p data-si="panoptes"><b>Mes détections.</b> Les points verts sont les miens, dans les cadres verts seulement. Un « non identifié » peut être un petit bateau, ou une fausse alerte.</p>
+              <p data-si="positions" id="bilan-positions"></p>
+              <p><b>Câbles.</b> Carte d'aujourd'hui, incomplète, surtout au Moyen-Orient. Le bloc gris au large des Pays-Bas est masqué exprès.</p>
+            </details>
+          </section>
+
+          <nav class="liste lien" aria-label="À propos">
+            <button id="revoir-demo" class="rang" type="button">Revoir la démo</button>
+            <a class="rang" href="sources.html">
+              Sources et limites
+              <svg class="trait" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" /></svg>
+            </a>
+          </nav>
+        </div>
+
+        <!-- Ce que l'on sait du point touché. Rempli par carte.js. -->
+        <section id="fiche" class="fiche" aria-labelledby="fiche-titre" hidden>
+          <header>
+            <h2 id="fiche-titre" tabindex="-1"></h2>
+            <button id="fiche-fermer" class="fermer" type="button" aria-label="Fermer la fiche" title="Fermer">
+              <svg class="trait" viewBox="0 0 14 14" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12" /></svg>
+            </button>
+          </header>
+          <p id="fiche-phrase"></p>
+          <details id="fiche-details">
+            <summary>En savoir plus</summary>
+            <dl id="fiche-lignes"></dl>
+            <div id="fiche-figure"></div>
+            <p id="fiche-suite"></p>
+          </details>
+        </section>
+
+        <section id="enquete" class="fiche" aria-labelledby="enquete-titre" hidden>
+          <header>
+            <h2 id="enquete-titre" tabindex="-1">Où est ce navire ?</h2>
+            <button id="enquete-fermer" class="fermer" type="button" aria-label="Fermer l'enquête" title="Fermer">
+              <svg class="trait" viewBox="0 0 14 14" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12" /></svg>
+            </button>
+          </header>
+          <p id="enquete-navire"></p>
+          <div class="rejouer">
+            <button id="enquete-lecture" class="bouton-rond" type="button" aria-label="Revoir les trajets possibles">
+              <svg class="lire" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 3.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.4 0-1.8L7.1 2.3c-.7-.4-1.6.1-1.6.9Z" /></svg>
+              <svg class="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2.5h2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Zm7 0h2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" /></svg>
+            </button>
+            <input id="enquete-curseur" type="range" min="0" max="60" step="1" value="0" aria-label="Temps écoulé depuis le dernier message" />
+            <span id="enquete-heure"></span>
+          </div>
+          <p class="note">En jaune, des trajets imaginés, pas observés.</p>
+          <p id="enquete-reponse"></p>
+          <ul id="enquete-candidats" class="preuves"></ul>
+          <details>
+            <summary>En savoir plus</summary>
+            <p id="enquete-silence"></p>
+            <div id="enquete-preuves"></div>
+            <p id="enquete-precisions"></p>
+            <p id="enquete-retour"></p>
+            <p id="enquete-essais"></p>
+          </details>
+        </section>
+      </div>
+    </aside>
+
+    <section id="frise" class="frise" aria-label="Heure de la journée">
+      <button id="lecture" class="bouton-rond" type="button" aria-label="Lire la journée" title="Lire la journée">
+        <svg class="lire" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 3.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.4 0-1.8L7.1 2.3c-.7-.4-1.6.1-1.6.9Z" /></svg>
+        <svg class="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2.5h2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Zm7 0h2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" /></svg>
+      </button>
+      <p class="instant"><strong><span id="heure">12 h 00</span> UTC</strong><span id="paris" class="doux"></span></p>
+      <p class="instant"><strong id="compte">0</strong><span class="doux">avions captés</span></p>
+      <div class="mesure">
+        <div id="graphique">
+          <svg viewBox="0 0 1439 100" preserveAspectRatio="none" aria-hidden="true">
+            <path id="surface" />
+            <path id="courbe" vector-effect="non-scaling-stroke" />
+          </svg>
+          <span id="echelle" class="doux"></span>
+          <input id="curseur" type="range" min="0" max="1439" step="1" value="720" aria-label="Heure UTC" />
+          <span id="bulle" hidden></span>
+        </div>
+        <div class="heures doux" aria-hidden="true">
+          <span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

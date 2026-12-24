@@ -1,0 +1,608 @@
+// Dessine le globe et relie les trois choix, le panneau, la frise et la démo.
+
+import { AttributionControl, Map as Carte, NavigationControl } from "../vendor/maplibre-gl/maplibre-gl.mjs";
+import { chargeur } from "./avions.js";
+import { barresParHeure, caseIci, couches as couchesDuBrouillage, remplirLeMenu, resumer as resumerGps, texteDeLaCase } from "./brouillage.js";
+import { autour, creerDemo, ZOOM_MAX } from "./demo.js";
+import { couches as couchesDesEnquetes, creerEnquetes, lier, losange, SOURCES as SOURCES_ENQUETES } from "./enquete.js";
+import { creerFeuille } from "./feuille.js";
+import { creerFiche, SOURCES_CABLES, texteAvion, texteCable, texteNavire, textePanoptes, texteSansDonnees, TYPES_CABLES } from "./fiche.js";
+import { creerFrise, heure } from "./frise.js";
+import { couches as couchesDesOrigines, resumer as resumerOrigines, texteDeLaZone } from "./origine.js";
+import { COUCHE as COUCHE_NON_VUS, creerNonVus, croix, resumer as resumerPositions, SOURCES as SOURCES_NON_VUS, texteNonVu } from "./positions.js";
+
+// Les couleurs sont écrites une seule fois, dans style.css.
+const couleur = (nom) => getComputedStyle(document.documentElement).getPropertyValue(`--${nom}`).trim();
+// La carte écrit ses noms avec la police du système, comme le reste de la page.
+const POLICE = ["-apple-system", "BlinkMacSystemFont", "Helvetica Neue", "Arial"];
+const VIDE = { type: "FeatureCollection", features: [] };
+
+const VIDE_GEOJSON = { type: "geojson", data: VIDE };
+
+const COUCHES_NAVIRES = ["navires-ais", "navires-sans"];
+const COUCHES_PANOPTES = ["panoptes-ais", "panoptes-sans"];
+const COUCHES_CABLES = Object.keys(SOURCES_CABLES).flatMap((source) =>
+  Object.keys(TYPES_CABLES).map((type) => ({ id: `cable-${type}-${source}`, source, type })),
+);
+
+// Les trois choix de l'accueil. Chacun n'affiche que ses couches ; « Tout voir » suit les interrupteurs.
+const VUES = {
+  demo: ["signaux"], // la démo ajoute et retire elle-même le reste
+  disparus: ["signaux", "cadres"],
+  gps: ["brouillage", "gps_gris", "origines"],
+  tout: null,
+};
+const ZONE_PAR_DEFAUT = { center: [20, 44], zoom: 2.4 };
+const SANS_MARGE = { top: 0, left: 0, right: 0, bottom: 0 };
+const CREDITS_MS = 5000; // sur un petit écran, les crédits se replient ensuite ; le bouton « i » les rouvre
+const ZOOM_DE_LA_CARTE = 9; // au-delà, le trait de côte simplifié serait faux
+
+// --- Style de la carte ---
+
+/** Des rayures grises. Celles du ciel et de la mer penchent en sens contraire. */
+function hachures(sens) {
+  const taille = 16;
+  const toile = document.createElement("canvas");
+  toile.width = toile.height = taille;
+  const dessin = toile.getContext("2d");
+  dessin.strokeStyle = couleur("gris");
+  dessin.lineWidth = 1.5;
+  if (sens === "mer") dessin.transform(-1, 0, 0, 1, taille, 0);
+  for (const decalage of [-taille, 0, taille]) {
+    dessin.moveTo(decalage, taille);
+    dessin.lineTo(decalage + taille, 0);
+  }
+  dessin.stroke();
+  return dessin.getImageData(0, 0, taille, taille);
+}
+
+const geojson = (fichier, attribution) => ({ type: "geojson", data: `donnees/${fichier}.geojson`, attribution });
+const selonZoom = (...paires) => ["interpolate", ["linear"], ["zoom"], ...paires];
+
+/** Plein : un signal AIS a été associé. Anneau vide : aucun. */
+function points(id, source, nomCouleur, avecAis) {
+  return {
+    id,
+    type: "circle",
+    source,
+    filter: ["==", ["get", "ais"], avecAis],
+    paint: {
+      "circle-color": avecAis ? couleur(nomCouleur) : "transparent",
+      "circle-radius": selonZoom(1.5, 1.1, 3, 1.7, 5, 3, 8, 5),
+      "circle-stroke-color": avecAis ? couleur("mer") : couleur(nomCouleur),
+      "circle-stroke-width": avecAis ? selonZoom(4, 0, 5, 1) : selonZoom(2, 0.8, 5, 1.6),
+      "circle-pitch-alignment": "map",
+    },
+  };
+}
+
+function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, annee) {
+  const nomsDe = (genre, rangMax, peinture, disposition) => ({
+    id: `noms-${genre}`,
+    type: "symbol",
+    source: "noms",
+    // Les petits pays n'ont leur nom que lorsqu'on s'approche.
+    filter: ["all", ["==", ["get", "genre"], genre], ["<=", ["get", "rang"], rangMax]],
+    layout: { "text-field": ["get", "nom"], "text-font": POLICE, "text-max-width": 7, ...disposition },
+    paint: { "text-halo-width": 1.2, ...peinture },
+  });
+
+  return {
+    version: 8,
+    projection: { type: "globe" },
+    sky: {
+      "sky-color": couleur("espace"),
+      "horizon-color": couleur("mer-claire"),
+      "atmosphere-blend": selonZoom(0, 0.7, 5, 0.4, 7, 0),
+    },
+    sources: {
+      terre: geojson("fond/terre", "Natural Earth"),
+      lacs: geojson("fond/lacs"),
+      frontieres: geojson("fond/frontieres"),
+      noms: geojson("fond/noms"),
+      zone: geojson("fond/zone"),
+      gris: geojson("gris_ciel"),
+      gps_brouillage: avecGps ? geojson("gps_brouillage") : VIDE_GEOJSON,
+      gps_gris: avecGps ? geojson("gps_gris") : VIDE_GEOJSON,
+      gps_origines: avecOrigines ? geojson("gps_origines") : VIDE_GEOJSON,
+      masquees: geojson("cables_eaux_masquees", "Marine Regions"),
+      emodnet: geojson("cables_emodnet", "EMODnet / Cogea (CC BY 4.0)"),
+      openstreetmap: geojson("cables_openstreetmap", "© contributeurs OpenStreetMap (ODbL)"),
+      navires: avecNavires ? geojson("navires", "Navires : Global Fishing Watch (CC BY-NC 4.0)") : VIDE_GEOJSON,
+      passages: avecNavires ? geojson("passages") : VIDE_GEOJSON,
+      gris_mer: avecNavires ? geojson("gris_mer") : VIDE_GEOJSON,
+      panoptes: avecPanoptes
+        ? geojson("panoptes", `Contains modified Copernicus Sentinel data ${annee} | AIS : autorité maritime danoise`)
+        : VIDE_GEOJSON,
+      panoptes_bord: avecPanoptes ? geojson("panoptes_bord") : VIDE_GEOJSON,
+      avions: { type: "geojson", data: VIDE, attribution: "Avions : adsb.lol (ODbL)" },
+      ...SOURCES_ENQUETES,
+      ...SOURCES_NON_VUS,
+      choisi: VIDE_GEOJSON,
+    },
+    layers: [
+      { id: "mer", type: "background", paint: { "background-color": couleur("mer") } },
+      { id: "terre", type: "fill", source: "terre", paint: { "fill-color": couleur("terre") } },
+      { id: "lacs", type: "fill", source: "lacs", paint: { "fill-color": couleur("mer") } },
+      {
+        id: "cote",
+        type: "line",
+        source: "terre",
+        paint: { "line-color": couleur("cote"), "line-width": 0.8 },
+      },
+      ...[false, true].map((contestee) => ({
+        id: contestee ? "frontieres-contestees" : "frontieres",
+        type: "line",
+        source: "frontieres",
+        filter: ["==", ["get", "contestee"], contestee],
+        paint: {
+          "line-color": couleur("cote"),
+          "line-width": 0.7,
+          ...(contestee && { "line-dasharray": [3, 3] }),
+        },
+      })),
+      ...couchesDuBrouillage(couleur),
+      { id: "gris", type: "fill", source: "gris", paint: { "fill-color": couleur("gris"), "fill-opacity": 0.16 } },
+      { id: "gris-rayures", type: "fill", source: "gris", paint: { "fill-pattern": "hachures-ciel", "fill-opacity": 0.4 } },
+      {
+        id: "gris-mer",
+        type: "fill",
+        source: "gris_mer",
+        paint: { "fill-pattern": "hachures-mer", "fill-opacity": 0.4 },
+      },
+      {
+        id: "passages",
+        type: "line",
+        source: "passages",
+        paint: { "line-color": couleur("navire"), "line-width": 1, "line-opacity": 0.5 },
+      },
+      {
+        id: "masquees",
+        type: "fill",
+        source: "masquees",
+        paint: { "fill-color": couleur("gris"), "fill-opacity": 0.55 },
+      },
+      ...COUCHES_CABLES.map(({ id, source, type }) => ({
+        id,
+        type: "line",
+        source,
+        // Cachée au départ : sans les filtres, chaque couche dessinerait tous les câbles.
+        layout: { "line-join": "round", visibility: "none" },
+        paint: {
+          "line-color": couleur(type),
+          "line-width": selonZoom(2, 1, 6, 2),
+          "line-opacity": ["match", ["get", "etat"], "hors_service", 0.45, 0.95],
+          ...(type === "inconnu" && { "line-dasharray": [3, 2] }),
+        },
+      })),
+      ...couchesDesOrigines(couleur),
+      { id: "zone", type: "line", source: "zone", paint: { "line-color": couleur("gris"), "line-width": 1 } },
+      ...COUCHES_NAVIRES.map((id) => points(id, "navires", "navire", id === "navires-ais")),
+      {
+        id: "panoptes-bord",
+        type: "line",
+        source: "panoptes_bord",
+        paint: { "line-color": couleur("panoptes"), "line-width": 1.2, "line-opacity": 0.8 },
+      },
+      ...COUCHES_PANOPTES.map((id) => points(id, "panoptes", "panoptes", id === "panoptes-ais")),
+      {
+        id: "avions",
+        type: "circle",
+        source: "avions",
+        paint: {
+          "circle-color": couleur("avion"),
+          "circle-radius": selonZoom(1.5, 1.1, 3, 1.7, 5, 3, 8, 5),
+          "circle-stroke-color": couleur("mer"),
+          "circle-stroke-width": selonZoom(4, 0, 5, 1),
+          "circle-pitch-alignment": "map",
+        },
+      },
+      COUCHE_NON_VUS,
+      {
+        id: "choisi",
+        type: "circle",
+        source: "choisi",
+        paint: { "circle-color": "transparent", "circle-radius": 11, "circle-stroke-color": couleur("avion"), "circle-stroke-width": 2 },
+      },
+      ...couchesDesEnquetes(couleur, POLICE),
+      nomsDe(
+        "mer",
+        selonZoomPas(1, 3, 3, 5, 9),
+        { "text-color": couleur("mer-nom"), "text-halo-color": couleur("mer") },
+        { "text-size": 11 },
+      ),
+      nomsDe(
+        "pays",
+        selonZoomPas(3, 3, 4, 5, 9),
+        { "text-color": couleur("terre-nom"), "text-halo-color": couleur("terre") },
+        { "text-size": selonZoom(2, 10, 6, 14) },
+      ),
+    ],
+  };
+}
+
+/** Une valeur qui change par paliers quand on zoome : départ, puis zoom, valeur, zoom, valeur... */
+function selonZoomPas(depart, ...paires) {
+  return ["step", ["zoom"], depart, ...paires];
+}
+
+// --- Ce qu'il y a sous le doigt ---
+
+/** Le texte de la fiche et la place de l'anneau, du plus précis au plus vague. Rien si l'endroit est vide. */
+function trouverIci(carte, pixel, journee, montre) {
+  const marge = 6; // les points et les lignes sont fins : on cherche un peu autour
+  const zone = [
+    [pixel.x - marge, pixel.y - marge],
+    [pixel.x + marge, pixel.y + marge],
+  ];
+  const chercher = (ou, couches) => carte.queryRenderedFeatures(ou, { layers: couches })[0]; // ignore les couches cachées
+  const lieu = carte.unproject(pixel);
+  const ici = { lieu: [lieu.lng, lieu.lat] };
+  const surLePoint = (objet, genre) => ({ genre, lieu: objet.geometry.coordinates });
+
+  const avion = chercher(zone, ["avions"]);
+  if (avion) return [texteAvion(avion.properties), surLePoint(avion, "avion")];
+  const notre = chercher(zone, COUCHES_PANOPTES);
+  if (notre) return [textePanoptes(notre.properties), surLePoint(notre)];
+  const navire = chercher(zone, COUCHES_NAVIRES);
+  if (navire) return [texteNavire(navire.properties), surLePoint(navire)];
+  const cable = chercher(zone, COUCHES_CABLES.map((c) => c.id));
+  if (cable) return [texteCable(cable.properties, cable.source), ici];
+  const masquee = chercher(pixel, ["masquees"]);
+  if (masquee) return [[masquee.properties.nom, [], "", `${masquee.properties.raison}.`], ici];
+
+  const caseGps = montre("brouillage") || montre("gps_gris") ? caseIci(journee.gps, lieu.lat, lieu.lng) : null;
+  const origine = chercher(pixel, ["origines-fond"]);
+  // Pas d'anneau sur une zone : elle ne désigne aucun endroit précis.
+  if (origine) return [texteDeLaZone(journee.gps.origines.foyers[origine.properties.numero], journee.gps.origines, caseGps), {}];
+  const fiche = caseGps && ficheDuGps(journee.gps, caseGps, ici.lieu);
+  if (fiche && caseGps.reponse === "probable" && montre("brouillage")) return fiche;
+  const vide = texteSansDonnees(
+    Boolean(chercher(pixel, ["gris"])),
+    Boolean(chercher(pixel, ["gris-mer"])),
+    journee.gris.signal_min_minutes,
+  );
+  return vide ? [vide, ici] : fiche;
+}
+
+function ficheDuGps(gps, uneCase, lieu) {
+  return [texteDeLaCase(uneCase, gps.fond), { lieu, figure: uneCase.heures ? barresParHeure(uneCase.heures) : null }];
+}
+
+// --- Couches ---
+
+/** Affiche les couches choisies, et elles seules. choix répond à .has(nom), comme un formulaire. */
+function appliquer(carte, choix, tranche) {
+  const montrer = (id, visible) => carte.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+
+  montrer("avions", choix.has("avions"));
+  montrer("gris", choix.has("gris"));
+  montrer("gris-rayures", choix.has("gris"));
+  montrer("brouillage", choix.has("brouillage"));
+  montrer("gps-gris", choix.has("gps_gris"));
+  montrer("origines-fond", choix.has("origines"));
+  montrer("origines-bord", choix.has("origines"));
+  montrer("navires-ais", choix.has("navires_ais"));
+  montrer("navires-sans", choix.has("navires_sans"));
+  montrer("passages", choix.has("navires_ais") || choix.has("navires_sans"));
+  montrer("gris-mer", choix.has("gris_mer"));
+  montrer("panoptes-ais", choix.has("panoptes_ais"));
+  montrer("panoptes-sans", choix.has("panoptes_sans"));
+  montrer("panoptes-bord", ["cadres", "panoptes_ais", "panoptes_sans"].some((nom) => choix.has(nom)));
+  montrer("signaux", choix.has("signaux"));
+  montrer("non-vus", choix.has("non_vus"));
+  carte.setFilter("avions", tranche === "toutes" ? null : ["==", ["get", "tranche"], tranche]);
+
+  const regles = [];
+  if (!choix.has("hors_service")) regles.push(["!=", ["get", "etat"], "hors_service"]);
+  if (!choix.has("doublons")) regles.push(["!=", ["get", "doublon_probable"], true]);
+  for (const { id, type } of COUCHES_CABLES) {
+    montrer(id, choix.has(type));
+    carte.setFilter(id, ["all", ["==", ["get", "type"], type], ...regles]);
+  }
+  montrer("masquees", Object.keys(TYPES_CABLES).some((type) => choix.has(type)));
+}
+
+// --- Démarrage ---
+
+function prevenir(message) {
+  const zone = document.getElementById("message");
+  zone.textContent = message;
+  zone.hidden = !message;
+}
+
+const ecrire = (id, texte) => (document.getElementById(id).textContent = lier(texte));
+
+/** Les phrases du panneau, et ce qu'il faut cacher quand une donnée manque ce jour-là. */
+function remplirLePanneau(journee) {
+  const { gps, navires, panoptes, enquetes, positions } = journee;
+  const jour = new Date(`${journee.jour}T12:00:00Z`);
+  ecrire("jour", jour.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
+
+  const combien = enquetes?.liste.length ?? 0;
+  const silencieux = combien > 1 ? `${combien} navires n'émettaient plus` : "Un navire n'émettait plus";
+  ecrire("phrase-disparus", combien ? `${silencieux} quand le satellite est passé : où sont-ils ?` : "Aucune enquête ce jour-là.");
+  const essais = enquetes?.essais?.designe_un_point;
+  if (essais) {
+    ecrire("essais-disparus", `Testé sur des navires connus : quand je désigne un point, j'ai raison ${essais.justes} fois sur ${essais.reponses}.`);
+  }
+
+  ecrire("phrase-gps", gps ? "En rouge, trop d'avions perdent leur GPS pour que ce soit un hasard." : "Pas de mesure du GPS ce jour-là.");
+  if (gps) ecrire("bilan-gps", resumerGps(gps));
+  if (gps?.origines) ecrire("bilan-origines", resumerOrigines(gps.origines));
+  if (positions) ecrire("bilan-positions", resumerPositions(positions));
+  if (navires) ecrire("part-mer", `${Math.round(navires.part_non_regardee * 100)} % de la mer`);
+  ecrire("part-gris", `${Math.round(journee.gris.part_de_la_zone * 100)} % de la zone`);
+
+  const present = { gps, origines: gps?.origines?.foyers.length, navires, panoptes, enquetes, positions };
+  for (const bloc of document.querySelectorAll("[data-si]")) bloc.hidden = !present[bloc.dataset.si];
+}
+
+async function lireLaDemo() {
+  try {
+    const reponse = await fetch("donnees/demo.json");
+    return reponse.ok ? await reponse.json() : null;
+  } catch {
+    return null; // la démo est un plus : sans elle, la carte s'ouvre directement
+  }
+}
+
+/** L'adresse retient le choix : « #gps » ouvre le GPS, et une page rechargée ne rejoue pas la démo. */
+const vueDeLAdresse = () => {
+  const nom = location.hash.slice(1);
+  return nom !== "demo" && nom in VUES ? nom : null;
+};
+
+async function demarrer() {
+  if (vueDeLAdresse()) document.body.dataset.vue = vueDeLAdresse();
+  const [reponse, recit] = await Promise.all([fetch("donnees/journee.json"), lireLaDemo()]);
+  if (!reponse.ok) {
+    throw new Error("Les données ne sont pas prêtes. Lance panoptes.carte_exporter, puis recharge la page.");
+  }
+  const journee = await reponse.json();
+  remplirLePanneau(journee);
+
+  const carte = new Carte({
+    container: "carte",
+    style: styleDeLaCarte(Boolean(journee.navires), Boolean(journee.panoptes), Boolean(journee.gps), Boolean(journee.gps?.origines), journee.jour.slice(0, 4)),
+    ...ZONE_PAR_DEFAUT,
+    minZoom: 1,
+    maxZoom: ZOOM_DE_LA_CARTE,
+    attributionControl: false,
+    maxPitch: 0,
+    dragRotate: false,
+    locale: { "NavigationControl.ZoomIn": "Zoomer", "NavigationControl.ZoomOut": "Dézoomer" },
+  });
+  carte.touchZoomRotate.disableRotation();
+  carte.addControl(new NavigationControl({ showCompass: false }), "top-right");
+  carte.addControl(new AttributionControl(), "bottom-right"); // repliées toutes seules sur un petit écran
+  carte.on("error", (e) => console.error(e.error ?? e));
+  carte.setMissingStyleImageResolver((id) => {
+    const [nom, sens] = id.split("-");
+    if (nom === "hachures") carte.addImage(id, hachures(sens), { pixelRatio: 2 });
+    if (nom === "croix") carte.addImage(id, croix(couleur, sens), { pixelRatio: 2 });
+    if (nom === "losange") carte.addImage(id, losange(couleur), { pixelRatio: 2 });
+  });
+
+  // --- Cadrer la carte dans la place que le panneau laisse libre ---
+  const vue = () => document.body.dataset.vue;
+  let cadre = null; // refait le dernier cadrage, tant que la personne n'a pas bougé la carte elle-même
+  let place = 0; // la hauteur prise par le panneau, ou par le carton de la démo
+  const enBas = () => place + (place && vue() === "tout" ? document.getElementById("frise").offsetHeight + 8 : 0);
+  const cadrer = (limites, options = {}) => {
+    cadre = (reglages) => cadrer(limites, { ...options, ...reglages });
+    const { clientWidth: largeur, clientHeight: hauteur } = carte.getContainer();
+    const bottom = enBas();
+    // Le centre de la carte devient celui de la partie visible. Le même lieu y reste : rien ne saute à l'écran.
+    if (carte.getPadding().bottom !== bottom)
+      carte.jumpTo({ center: carte.unproject([largeur / 2, (hauteur - bottom) / 2]), padding: { ...SANS_MARGE, bottom } });
+    const marge = Math.min(48, largeur / 10);
+    carte.fitBounds(limites, { padding: { top: marge, left: marge, right: marge + 16, bottom: marge }, maxZoom: 8.5, ...options });
+  };
+  const cadrerLeGlobe = (reglages) => {
+    cadre = cadrerLeGlobe;
+    const zoom = carte.getContainer().clientWidth < 500 ? 1.7 : ZONE_PAR_DEFAUT.zoom;
+    carte.flyTo({ ...ZONE_PAR_DEFAUT, zoom, padding: { ...SANS_MARGE, bottom: enBas() }, ...reglages });
+  };
+  carte.on("movestart", (e) => {
+    if (e.originalEvent) cadre = null;
+  });
+  const feuille = creerFeuille((nouvelle) => {
+    place = nouvelle;
+    cadre?.({ duration: 300 });
+  });
+
+  // --- La frise des avions ---
+  const avionsDeLaMinute = chargeur(journee);
+  let demandee = null;
+  const frise = creerFrise(journee, async (minute) => {
+    demandee = minute;
+    if (fiche.genre() === "avion") fiche.fermer(); // les avions bougent : l'anneau ne serait plus à la bonne place
+    try {
+      const avions = await avionsDeLaMinute(minute);
+      // Si le curseur a encore bougé pendant le chargement, cette réponse ne sert plus.
+      if (demandee === minute) carte.getSource("avions")?.setData(avions);
+      prevenir("");
+    } catch (erreur) {
+      prevenir(erreur.message);
+    }
+  });
+  const fiche = creerFiche(feuille, (lieu) =>
+    carte.getSource("choisi").setData(lieu ? { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: lieu } } : VIDE),
+  );
+  await carte.once("load");
+  document.getElementById("chargement").hidden = true;
+
+  // --- Les trois choix ---
+  const formulaire = document.getElementById("filtres");
+  const choix = () => (VUES[vue()] ? new Set(VUES[vue()]) : new FormData(formulaire));
+  const montre = (nom) => choix().has(nom);
+  const dessiner = () => appliquer(carte, choix(), formulaire.elements.tranche.value);
+  const enquetes = creerEnquetes(carte, journee.enquetes?.liste ?? [], journee.enquetes?.essais?.designe_un_point, {
+    feuille,
+    cadrer,
+    quandOnOuvre: (minute) => vue() === "tout" && frise.allerA(minute), // les avions affichés sont ceux du même instant
+  });
+  const lieuxGps = journee.gps?.lieux ?? [];
+  const zonesGps = journee.gps?.origines?.foyers ?? [];
+  const coins = (listes) => listes.flatMap(([ouest, sud, est, nord]) => [[ouest, sud], [est, nord]]);
+  const LIMITES = {
+    disparus: coins((journee.panoptes ?? []).map((p) => p.limites)),
+    gps: coins([...lieuxGps, ...zonesGps].map((l) => l.limites)),
+    tout: [],
+  };
+  const fermerTout = () => {
+    fiche.fermer();
+    enquetes.fermer();
+  };
+
+  let repli = null;
+  function montrerLesCredits(duree) {
+    clearTimeout(repli);
+    const credits = document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact"); // absent sur un grand écran
+    credits?.classList.add("maplibregl-compact-show");
+    if (duree) repli = setTimeout(() => credits?.classList.remove("maplibregl-compact-show"), duree);
+  }
+
+  function choisirLaVue(nom) {
+    if (demo?.arreter()) feuille.actualiser(); // la place du bas revient au panneau
+    fermerTout();
+    document.body.dataset.vue = nom;
+    history.replaceState(null, "", `#${nom}`);
+    document.querySelector(`input[name=vue][value=${nom}]`).checked = true;
+    dessiner();
+    enquetes.montrerLesSignaux();
+    carte.setMaxZoom(ZOOM_DE_LA_CARTE);
+    carte.resize(); // la frise et le panneau changent la taille de la carte
+    if (nom === "tout" && demandee === null) frise.demarrer(); // les avions pèsent lourd : seulement si on les regarde
+    if (LIMITES[nom].length) cadrer(autour(LIMITES[nom]));
+    else cadrerLeGlobe();
+    montrerLesCredits(CREDITS_MS);
+  }
+  document.getElementById("choix").addEventListener("change", (e) => choisirLaVue(e.target.value));
+  addEventListener("hashchange", () => vueDeLAdresse() && choisirLaVue(vueDeLAdresse()));
+
+  // --- La démo ---
+  const demo =
+    recit &&
+    creerDemo(carte, recit, {
+      couleur,
+      cadrer,
+      place: (hauteur) => {
+        place = hauteur;
+        document.body.style.setProperty("--haut", `${hauteur}px`);
+      },
+      quandFinie: () => finirLaDemo(),
+    });
+  const jouerLaDemo = () => {
+    fermerTout();
+    document.body.dataset.vue = "demo";
+    dessiner();
+    montrerLesCredits(); // l'image radar et l'AIS viennent d'ailleurs : leurs noms restent visibles
+    carte.setMaxZoom(ZOOM_MAX);
+    carte.resize();
+    demo.jouer();
+  };
+  function finirLaDemo() {
+    choisirLaVue("disparus");
+    document.querySelector("input[name=vue]:checked").focus({ preventScroll: true });
+  }
+  const revoir = document.getElementById("revoir-demo");
+  revoir.hidden = !demo;
+  revoir.addEventListener("click", jouerLaDemo);
+
+  // --- Les menus : trouver un lieu ou un navire sans souris ---
+  const nonVus = journee.positions?.navires ?? [];
+  const menus = { non_vu: creerNonVus(carte, nonVus), lieu_gps: remplirLeMenu(lieuxGps, zonesGps) };
+  const allumer = (nom) => {
+    formulaire.elements[nom].checked = true;
+    dessiner();
+  };
+  const ouvrirUneEnquete = (id) => {
+    fiche.fermer();
+    enquetes.ouvrir(id).catch((erreur) => prevenir(erreur.message));
+  };
+  function montrerUnNonVu(id) {
+    const navire = nonVus.find((n) => n.id === id);
+    frise.allerA(navire.minute_image); // l'heure du satellite, comme pour les enquêtes
+    enquetes.fermer();
+    fiche.ouvrir(texteNonVu(navire, journee.positions.annonces), { lieu: [navire.lon, navire.lat] });
+  }
+  const ouvrirParLeMenu = {
+    enquete: ouvrirUneEnquete,
+    lieu_gps(choisi) {
+      const [genre, numero] = choisi.split("-");
+      if (genre === "origine") {
+        fiche.ouvrir(texteDeLaZone(zonesGps[numero], journee.gps.origines));
+        cadrer(zonesGps[numero].limites, { maxZoom: 6 });
+      } else {
+        const { limites, exemple } = lieuxGps[numero];
+        fiche.ouvrir(...ficheDuGps(journee.gps, caseIci(journee.gps, exemple[1], exemple[0]), exemple));
+        cadrer(limites, { maxZoom: 5.5 });
+      }
+    },
+    non_vu(id) {
+      allumer("non_vus");
+      montrerUnNonVu(id);
+      const { lon, lat } = nonVus.find((n) => n.id === id);
+      cadrer([lon - 0.3, lat - 0.2, lon + 0.3, lat + 0.2], { maxZoom: 8 });
+    },
+  };
+  document.getElementById("accueil").addEventListener("change", (e) => {
+    const ouvrir = ouvrirParLeMenu[e.target.name];
+    if (!ouvrir || !e.target.value) return;
+    ouvrir(e.target.value);
+    if (menus[e.target.name]) e.target.value = ""; // le menu sert à y aller, il ne retient rien
+  });
+  formulaire.addEventListener("change", (e) => {
+    if (e.target.name === "tranche") frise.changerDeTranche(e.target.value);
+    if (e.target.name !== "non_vu") dessiner();
+  });
+  for (const { zone, minute, limites } of journee.panoptes ?? []) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "rang";
+    bouton.textContent = `Voir : ${zone}, ${heure(minute)}`;
+    bouton.addEventListener("click", () => {
+      frise.allerA(minute); // l'heure du satellite : les avions affichés sont ceux du même instant
+      feuille.poser("bas");
+      cadrer(limites);
+    });
+    document.getElementById("voir-zones").append(bouton);
+  }
+
+  // --- Toucher la carte ---
+  carte.on("click", (e) => {
+    if (vue() === "demo") return;
+    const chercher = (couche) => carte.queryRenderedFeatures(e.point, { layers: [couche] })[0]?.properties.id;
+    const [signal, nonVu] = [chercher("signaux"), chercher("non-vus")];
+    if (signal) return ouvrirUneEnquete(signal);
+    if (nonVu) return montrerUnNonVu(nonVu);
+    const ici = trouverIci(carte, e.point, journee, montre);
+    if (!ici) return fiche.fermer(); // une enquête ouverte reste ouverte
+    enquetes.fermer();
+    fiche.ouvrir(...ici);
+  });
+  carte.on("mousemove", (e) => {
+    const survol = carte.queryRenderedFeatures(e.point, {
+      layers: ["signaux", "non-vus", "avions", ...COUCHES_PANOPTES, ...COUCHES_NAVIRES, ...COUCHES_CABLES.map((c) => c.id)],
+    });
+    carte.getCanvas().style.cursor = survol.length && vue() !== "demo" ? "pointer" : "";
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (vue() === "demo") finirLaDemo();
+    else fermerTout();
+  });
+
+  if (demo && !vueDeLAdresse()) jouerLaDemo();
+  else choisirLaVue(vueDeLAdresse() ?? "disparus");
+}
+
+demarrer().catch((erreur) => {
+  console.error(erreur);
+  document.getElementById("chargement").hidden = true;
+  if (document.body.dataset.vue === "demo") document.body.dataset.vue = "disparus"; // ne pas laisser un écran vide
+  // Mes messages sont écrits pour être lus, ceux du navigateur non.
+  prevenir(erreur.constructor === Error ? erreur.message : "La carte ne s'est pas affichée. Recharge la page.");
+});

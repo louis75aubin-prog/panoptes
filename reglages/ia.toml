@@ -1,0 +1,45 @@
+# Le match : mon détecteur classique (CFAR) contre un réseau de neurones (IA).
+# Règles écrites le 2026-12-23, AVANT le premier entraînement. On n'y touche plus après l'examen.
+
+[match]
+tolerance_m = 200      # un navire est trouvé si un point tombe à moins de 200 m (la règle de xView3)
+bord_pixels = 64       # le tour de chaque morceau n'est pas noté : il manque de la mer autour
+part_mer_min = 0.5     # un morceau contient au moins la moitié de mer
+graine = 1             # le même tirage au sort à chaque fois
+
+# Les images annotées de xView3-SAR. Trois lieux séparés : l'IA ne passe pas son examen
+# devant les éoliennes qu'elle a déjà vues pendant l'entraînement.
+[xview3]
+cote_m = 1000          # on reste à plus d'1 km des côtes : le trait de côte utilisé est simplifié
+ecart_examen_m = 15000 # distance minimale entre un morceau d'entraînement et un morceau d'examen
+region = { lon_min = -15, lon_max = 32, lat_min = 34, lat_max = 66 }
+
+[xview3.entrainement]
+fichier = "GRD_train.csv"
+images = 90
+morceaux_par_image = 5
+
+[xview3.reglage]       # sert seulement à choisir le seuil de chacun
+fichier = "GRD_validation.csv"
+lieu = { nom = "mer Adriatique", lon_min = 10, lon_max = 18, lat_min = 40, lat_max = 46.5 }
+images = 10
+morceaux_par_image = 10
+
+[xview3.examen]        # regardé une seule fois
+fichier = "GRD_validation.csv"
+lieu = { nom = "mer du Nord", lon_min = -3, lon_max = 12, lat_min = 54, lat_max = 62 }
+images = 18
+morceaux_par_image = 11
+
+# La répétition : mes 4 images danoises, avec l'AIS comme bonne réponse.
+[danemark]
+morceaux_par_image = 160
+entrainement = [["2026-11-24", "danemark"], ["2026-11-24", "skagerrak"]]
+reglage = [["2026-11-20", "baltique"]]
+examen = [["2026-11-29", "kattegat_nord"]]
+
+# Quand dit-on que l'IA est meilleure ? Les deux conditions doivent être vraies à l'examen.
+# La note (F1) va de 0 à 1. Elle baisse quand on rate des navires ET quand on donne de fausses alertes.
+[attendu]
+gain_min = 0.05        # l'IA doit gagner au moins 0,05 point de note
+sur_100_tirages = 95   # et rester devant dans 95 tirages au sort sur 100
