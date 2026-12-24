@@ -969,6 +969,24 @@ Pour rétrécir l'image radar, je garde le pixel le plus brillant de chaque peti
 - **Piège :** Pourquoi ne pas faire la moyenne, comme d'habitude ?
 - **Réponse :** Un navire ne couvre que quelques pixels : la moyenne le mélangerait à la mer et il disparaîtrait. L'image sert à voir, le moteur utilise toujours l'originale.
 
+### Bateau « sans signal associé »
+Un bateau vu par le radar du satellite, mais qu'aucun message AIS reçu ne permet d'identifier.
+- **Où :** `bateaux.js` (`resumer`, `texteDuBateau`), `carte.js` (`appliquer`)
+- **Piège :** Tes 2 209 points orange sont donc des bateaux qui se cachent ?
+- **Réponse :** Non. Un petit bateau ou un navire militaire n'a pas à émettre, et un signal peut être mal reçu ou relié au mauvais bateau. L'orange montre où il manque une information, pas où il y a une faute.
+
+### Ordre de dessin
+Les couches se dessinent l'une après l'autre, et la dernière recouvre les autres.
+- **Où :** `bateaux.js` (`COUCHES`, `couches`)
+- **Piège :** Ta carte a l'air pleine d'orange : l'orange est-il majoritaire ?
+- **Réponse :** Non, il y a 4 900 bleus pour 2 209 oranges. L'orange est plus gros et dessiné par-dessus pour se voir, donc il cache des bleus. La phrase du haut donne les vrais nombres.
+
+### Le plus proche du doigt
+Quand plusieurs points sont sous le doigt, la page mesure la distance à chacun et garde la plus petite.
+- **Où :** `carte.js` (`lePlusProche`, `trouverIci`)
+- **Piège :** Pourquoi ne pas prendre simplement le point touché ?
+- **Réponse :** Un doigt couvre plusieurs bateaux, et la carte rend d'abord celui dessiné en dernier, donc toujours un orange. Avec la distance, un bleu peut gagner aussi.
+
 ### Panneau qui glisse
 Sur téléphone, le panneau s'arrête à trois hauteurs et va vers la plus proche de là où le geste allait finir.
 - **Où :** `feuille.js` (`niveauVise`, `ELAN_MS`)
@@ -983,9 +1001,9 @@ Le navigateur annonce de la même façon un doigt, une souris ou un stylet.
 
 ### Fragment d'adresse
 La fin de l'adresse, après le #, retient ce que l'on regarde sans recharger la page.
-- **Où :** `carte.js` (`vueDeLAdresse`, `replaceState`)
-- **Piège :** Comment la page sait-elle qu'il ne faut pas rejouer la démo ?
-- **Réponse :** S'il y a un choix dans l'adresse, comme #gps, elle l'ouvre directement. Sinon, elle regarde si la démo est déjà passée sur cet appareil.
+- **Où :** `carte.js` (`vueDeLAdresse`, `ANCIENS_NOMS`, `replaceState`)
+- **Piège :** Tu as renommé une vue : que deviennent les liens déjà partagés ?
+- **Réponse :** Ils marchent encore. La page garde une petite table des anciens noms : #disparus ouvre maintenant les bateaux.
 
 ### Mémoire du navigateur (localStorage)
 Un petit carnet que la page garde sur ton appareil, et qui n'est jamais envoyé.

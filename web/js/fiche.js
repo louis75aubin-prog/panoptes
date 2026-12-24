@@ -1,5 +1,5 @@
 // La fiche d'un point : un titre, une phrase, et le détail derrière « En savoir plus ».
-// Un texte de fiche est toujours une liste : [titre, lignes du tableau, suite, phrase].
+// Un texte de fiche est toujours une liste : [titre, lignes du tableau, suite, phrase, faits à montrer tout de suite].
 
 import { lier, TYPES_NAVIRES } from "./enquete.js";
 import { heure, nombre } from "./frise.js";
@@ -18,22 +18,6 @@ export function texteAvion(p) {
   const vitesse = p.vitesse == null ? "" : `, à ${nombre(p.vitesse)} km/h`;
   const altitude = p.altitude == null ? "Altitude inconnue" : `À ${nombre(p.altitude)} m d'altitude`;
   return ["Avion", [["Position", METHODES[p.methode]]], `${SANS_IDENTITE} avions.`, `${p.tranche === "sol" ? "Au sol" : altitude}${vitesse}.`];
-}
-
-export function texteNavire(p) {
-  const vu = `Vu au radar à ${heure(p.minute)} UTC`;
-  return [
-    p.ais ? "Navire, AIS associé" : "Navire, sans AIS associé",
-    [
-      ["Longueur estimée", `${nombre(p.longueur_m)} m`],
-      ...(p.ais ? [["Type", TYPES_NAVIRES[p.type]]] : []),
-      ["Détecté par", "Global Fishing Watch"],
-    ],
-    p.ais
-      ? `${SANS_IDENTITE} navires.`
-      : "Beaucoup de navires n'ont pas l'obligation d'émettre leur position, et l'association peut se tromper.",
-    p.ais ? `${vu}, avec un signal AIS.` : `${vu}, sans signal AIS : ça ne prouve rien.`,
-  ];
 }
 
 export function textePanoptes(p) {
@@ -82,6 +66,10 @@ export function texteSansDonnees(ciel, mer, minutes) {
 /** Affiche les fiches dans le panneau. Tout est écrit en texte simple : les noms viennent d'autres sites. */
 export function creerFiche(feuille, entourer, ensuite) {
   const $ = (id) => document.getElementById(id);
+  const definir = ([nom, valeur]) => [
+    Object.assign(document.createElement("dt"), { textContent: nom }),
+    Object.assign(document.createElement("dd"), { textContent: lier(valeur) }),
+  ];
   let ouverte = null; // ce que montre la fiche : « avion », « point »...
 
   function fermer() {
@@ -98,16 +86,19 @@ export function creerFiche(feuille, entourer, ensuite) {
     if (genre) ensuite(genre);
   }
 
-  function ouvrir([titre, lignes, suite, phrase], { genre = "point", lieu = null, figure = null } = {}) {
+  function ouvrir([titre, lignes, suite, phrase, faits = []], { genre = "point", lieu = null, figure = null } = {}) {
     ouverte = genre;
     $("fiche-titre").textContent = lier(titre);
     $("fiche-phrase").textContent = lier(phrase);
-    $("fiche-lignes").replaceChildren(
-      ...lignes.flatMap(([nom, valeur]) => [
-        Object.assign(document.createElement("dt"), { textContent: nom }),
-        Object.assign(document.createElement("dd"), { textContent: lier(valeur) }),
-      ]),
+    $("fiche-faits").replaceChildren(
+      ...faits.map((fait) => {
+        const bloc = document.createElement("div");
+        bloc.append(...definir(fait));
+        return bloc;
+      }),
     );
+    $("fiche-faits").hidden = !faits.length;
+    $("fiche-lignes").replaceChildren(...lignes.flatMap(definir));
     $("fiche-suite").textContent = lier(suite);
     $("fiche-figure").replaceChildren(...(figure ? [figure] : []));
     $("fiche-details").open = false;

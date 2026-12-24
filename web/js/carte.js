@@ -3,11 +3,12 @@
 import { AttributionControl, Map as Carte, NavigationControl } from "../vendor/maplibre-gl/maplibre-gl.mjs";
 import { COUCHES as COUCHES_AILLEURS, couches as couchesDAilleurs, tableauDuTest, texteDuNavire, texteDuTest } from "./ailleurs.js";
 import { chargeur } from "./avions.js";
+import { COUCHES as COUCHES_NAVIRES, couches as couchesDesBateaux, resumer as resumerLesBateaux, texteDuBateau } from "./bateaux.js";
 import { barresParHeure, caseIci, couches as couchesDuBrouillage, remplirLeMenu, resumer as resumerGps, texteDeLaCase } from "./brouillage.js";
 import { autour, creerDemo, ZOOM_MAX } from "./demo.js";
 import { couches as couchesDesEnquetes, creerEnquetes, lier, losange, SOURCES as SOURCES_ENQUETES } from "./enquete.js";
 import { creerFeuille } from "./feuille.js";
-import { creerFiche, SOURCES_CABLES, texteAvion, texteCable, texteNavire, textePanoptes, texteSansDonnees, TYPES_CABLES } from "./fiche.js";
+import { creerFiche, SOURCES_CABLES, texteAvion, texteCable, textePanoptes, texteSansDonnees, TYPES_CABLES } from "./fiche.js";
 import { creerFrise, heure } from "./frise.js";
 import { couches as couchesDesOrigines, resumer as resumerOrigines, texteDeLaZone } from "./origine.js";
 import { COUCHE as COUCHE_NON_VUS, creerNonVus, croix, resumer as resumerPositions, SOURCES as SOURCES_NON_VUS, texteNonVu } from "./positions.js";
@@ -21,7 +22,6 @@ const VIDE = { type: "FeatureCollection", features: [] };
 
 const VIDE_GEOJSON = { type: "geojson", data: VIDE };
 
-const COUCHES_NAVIRES = ["navires-ais", "navires-sans"];
 const COUCHES_PANOPTES = ["panoptes-ais", "panoptes-sans"];
 const COUCHES_CABLES = Object.keys(SOURCES_CABLES).flatMap((source) =>
   Object.keys(TYPES_CABLES).map((type) => ({ id: `cable-${type}-${source}`, source, type })),
@@ -30,11 +30,15 @@ const COUCHES_CABLES = Object.keys(SOURCES_CABLES).flatMap((source) =>
 // Les trois choix de l'accueil. Chacun n'affiche que ses couches ; « Tout voir » suit les interrupteurs.
 const VUES = {
   demo: ["signaux"], // la démo ajoute et retire elle-même le reste
-  disparus: ["signaux", "cadres", "ailleurs"],
-  image: ["cadres", "panoptes_ais", "panoptes_sans"], // ce que SENTINEL-1D a repéré : on y vient par sa fiche dans Orbitarium
+  bateaux: ["navires_ais", "navires_sans", "gris_mer"],
+  enquetes: ["signaux", "cadres", "ailleurs"], // on y vient par le bouton posé sur la carte : les cadres verts n'apparaissent que là
+  image: ["panoptes_ais", "panoptes_sans"], // ce que SENTINEL-1D a repéré : on y vient par sa fiche dans Orbitarium
   gps: ["brouillage", "gps_gris", "origines"],
   tout: null,
 };
+// Ce que montrent les vues simples se charge en premier. Les câbles et le reste, plus lourds, attendent leur tour.
+const DABORD = ["navires", "gris_mer", "panoptes", "panoptes_bord", "noms", "frontieres", "zone", "gps_brouillage", "gps_gris", "gps_origines"];
+const ANCIENS_NOMS = { disparus: "bateaux" }; // les liens déjà partagés doivent toujours s'ouvrir
 const DEMO_VUE = "panoptes-demo-vue"; // la démo se lance à la première visite seulement
 const ZONE_PAR_DEFAUT = { center: [20, 44], zoom: 2.4 };
 const SANS_MARGE = { top: 0, left: 0, right: 0, bottom: 0 };
@@ -185,7 +189,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
       })),
       ...couchesDesOrigines(couleur),
       { id: "zone", type: "line", source: "zone", paint: { "line-color": couleur("gris"), "line-width": 1 } },
-      ...COUCHES_NAVIRES.map((id) => points(id, "navires", "navire", id === "navires-ais")),
+      ...couchesDesBateaux(couleur),
       {
         id: "panoptes-bord",
         type: "line",
@@ -238,9 +242,19 @@ function selonZoomPas(depart, ...paires) {
 
 // --- Ce qu'il y a sous le doigt ---
 
+/** Des points très serrés : on garde le plus proche du doigt, pas celui dessiné en dernier. */
+function lePlusProche(carte, pixel, objets) {
+  const ecart = ({ geometry }) => {
+    const { x, y } = carte.project(geometry.coordinates);
+    return Math.hypot(x - pixel.x, y - pixel.y);
+  };
+  return objets.reduce((a, b) => (!a || ecart(b) < ecart(a) ? b : a), null);
+}
+
 /** Le texte de la fiche et la place de l'anneau, du plus précis au plus vague. Rien si l'endroit est vide. */
 function trouverIci(carte, pixel, journee, montre) {
-  const marge = 6; // les points et les lignes sont fins : on cherche un peu autour
+  // Les points et les lignes sont fins : on cherche un peu autour. Plus loin quand il n'y a que des bateaux à toucher.
+  const marge = montre("avions") ? 6 : 14;
   const zone = [
     [pixel.x - marge, pixel.y - marge],
     [pixel.x + marge, pixel.y + marge],
@@ -257,8 +271,8 @@ function trouverIci(carte, pixel, journee, montre) {
   const loin = chercher(zone, ["ailleurs-navires"]);
   if (loin) return [texteDuNavire(loin.properties, journee.ailleurs.bilan.jour), surLePoint(loin, "navire-ailleurs")];
   if (chercher(pixel, ["ailleurs-fond"])) return ficheDuTest(journee.ailleurs);
-  const navire = chercher(zone, COUCHES_NAVIRES);
-  if (navire) return [texteNavire(navire.properties), surLePoint(navire)];
+  const navire = lePlusProche(carte, pixel, carte.queryRenderedFeatures(zone, { layers: COUCHES_NAVIRES }));
+  if (navire) return [texteDuBateau(navire.properties), surLePoint(navire)];
   const cable = chercher(zone, COUCHES_CABLES.map((c) => c.id));
   if (cable) return [texteCable(cable.properties, cable.source), ici];
   const masquee = chercher(pixel, ["masquees"]);
@@ -299,13 +313,17 @@ function appliquer(carte, choix, tranche) {
   montrer("origines-bord", choix.has("origines"));
   montrer("navires-ais", choix.has("navires_ais"));
   montrer("navires-sans", choix.has("navires_sans"));
-  montrer("passages", choix.has("navires_ais") || choix.has("navires_sans"));
+  const tout = document.body.dataset.vue === "tout";
+  montrer("passages", tout && (choix.has("navires_ais") || choix.has("navires_sans")));
   montrer("gris-mer", choix.has("gris_mer"));
   montrer("panoptes-ais", choix.has("panoptes_ais"));
   montrer("panoptes-sans", choix.has("panoptes_sans"));
-  montrer("panoptes-bord", ["cadres", "panoptes_ais", "panoptes_sans"].some((nom) => choix.has(nom)));
-  const duJour = document.body.dataset.vue === "image"; // la vue des images du jour : celle de Los Angeles date de septembre
-  for (const id of COUCHES_AILLEURS) montrer(id, !duJour && ["ailleurs", "panoptes_ais"].some((nom) => choix.has(nom)));
+  montrer("panoptes-bord", choix.has("cadres"));
+  // Los Angeles : ses navires restent dans « Tout voir », son cadre n'est qu'avec les enquêtes.
+  for (const id of COUCHES_AILLEURS) {
+    const cadre = id === "ailleurs-fond" || id === "ailleurs-bord";
+    montrer(id, choix.has("ailleurs") || (tout && !cadre && choix.has("panoptes_ais")));
+  }
   montrer("signaux", choix.has("signaux"));
   montrer("non-vus", choix.has("non_vus"));
   carte.setFilter("avions", tranche === "toutes" ? null : ["==", ["get", "tranche"], tranche]);
@@ -336,22 +354,26 @@ const ecrire = (id, texte) => (document.getElementById(id).textContent = lier(te
 /** Les phrases du panneau, et ce qu'il faut cacher quand une donnée manque ce jour-là. */
 function remplirLePanneau(journee) {
   const { gps, navires, panoptes, enquetes, positions, ailleurs } = journee;
+  ecrire("phrase-bateaux", resumerLesBateaux(navires, journee.jour));
   const jour = new Date(`${journee.jour}T12:00:00Z`);
   ecrire("jour", jour.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
 
   const combien = enquetes?.liste.length ?? 0;
   const silencieux = combien > 1 ? `${combien} navires n'émettaient plus` : "Un navire n'émettait plus";
-  ecrire("phrase-disparus", combien ? `${silencieux} quand le satellite est passé : où sont-ils ?` : "Aucune enquête ce jour-là.");
+  ecrire("voir-enquetes-nom", combien > 1 ? `${combien} enquêtes` : "Une enquête");
+  ecrire("phrase-enquetes", combien ? `${silencieux} quand le satellite est passé : où sont-ils ?` : "Aucune enquête ce jour-là.");
   const essais = enquetes?.essais?.designe_un_point;
   if (essais) {
-    ecrire("essais-disparus", `Testé sur des navires connus : quand je désigne un point, j'ai raison ${essais.justes} fois sur ${essais.reponses}.`);
+    ecrire("essais-enquetes", `Testé sur des navires connus : quand je désigne un point, j'ai raison ${essais.justes} fois sur ${essais.reponses}.`);
   }
 
   ecrire("phrase-gps", gps ? "En rouge, trop d'avions perdent leur GPS pour que ce soit un hasard." : "Pas de mesure du GPS ce jour-là.");
   if (gps) ecrire("bilan-gps", resumerGps(gps));
   if (gps?.origines) ecrire("bilan-origines", resumerOrigines(gps.origines));
   if (positions) ecrire("bilan-positions", resumerPositions(positions));
-  if (navires) ecrire("part-mer", `${Math.round(navires.part_non_regardee * 100)} % de la mer`);
+  for (const bloc of document.querySelectorAll(".part-mer")) {
+    if (navires) bloc.textContent = lier(`${Math.round(navires.part_non_regardee * 100)} % de la mer`);
+  }
   ecrire("part-gris", `${Math.round(journee.gris.part_de_la_zone * 100)} % de la zone`);
 
   if (panoptes) {
@@ -376,7 +398,8 @@ async function lireLaDemo() {
 
 /** L'adresse retient le choix : « #gps » ouvre le GPS, et une page rechargée ne rejoue pas la démo. */
 const vueDeLAdresse = () => {
-  const nom = location.hash.slice(1);
+  const lu = location.hash.slice(1);
+  const nom = ANCIENS_NOMS[lu] ?? lu;
   return nom !== "demo" && nom in VUES ? nom : null;
 };
 
@@ -424,13 +447,15 @@ function laTerreDAbord(style, continents) {
     if (!continents[nom]) aRemplir.push([nom, source.data]);
     source.data = continents[nom] ?? VIDE;
   }
-  return (carte) =>
-    aRemplir.forEach(([nom, adresse]) =>
+  return async (carte) => {
+    const remplir = ([nom, adresse]) =>
       lireLaCouche(adresse).then(
         (donnees) => carte.getSource(nom).setData(donnees),
         (erreur) => console.error(erreur), // il manque une couche, le reste de la carte marche
-      ),
-    );
+      );
+    await Promise.all(aRemplir.filter(([nom]) => DABORD.includes(nom)).map(remplir));
+    await Promise.all(aRemplir.filter(([nom]) => !DABORD.includes(nom)).map(remplir));
+  };
 }
 
 /** Dès que les continents sont dessinés, avec leur image satellite si elle arrive à temps. */
@@ -473,7 +498,8 @@ async function garderLaTerre() {
 async function demarrer() {
   const { passage } = globalThis;
   const arrive = passage.arrivee && !passage.arrivee.sansZoom; // on vient d'Orbitarium : même cadrage que lui
-  const directe = vueDeLAdresse() ?? (demoDejaVue() ? "disparus" : null);
+  // En venant d'Orbitarium, on arrive sur les bateaux. La démo attend une vraie première visite, ou qu'on la demande.
+  const directe = vueDeLAdresse() ?? (passage.arrivee || demoDejaVue() ? "bateaux" : null);
   if (directe) document.body.dataset.vue = directe;
   const fonds = Promise.all(["terre", "lacs"].map((nom) => lireLaCouche(`donnees/fond/${nom}.geojson`)));
   const image = lireLeSatellite();
@@ -500,7 +526,7 @@ async function demarrer() {
     locale: { "NavigationControl.ZoomIn": "Zoomer", "NavigationControl.ZoomOut": "Dézoomer" },
   });
   carte.setVerticalFieldOfView(35); // le même angle de vue qu'Orbitarium : les deux globes se superposent
-  if (arrive) carte.jumpTo(versLeCadre(carte, passage.cadre()));
+  carte.jumpTo(versLeCadre(carte, passage.cadre())); // l'Europe entière, comme Orbitarium quand on en vient
   quandLaTerreEstDessinee(carte)
     .then(passage.montrer)
     .then(() => remplirLeReste(carte)) // après le fondu, pour ne pas le faire saccader
@@ -537,6 +563,14 @@ async function demarrer() {
     cadre = cadrerLeGlobe;
     const zoom = carte.getContainer().clientWidth < 500 ? 1.7 : ZONE_PAR_DEFAUT.zoom;
     carte.flyTo({ ...ZONE_PAR_DEFAUT, zoom, padding: { ...SANS_MARGE, bottom: enBas() }, ...reglages });
+  };
+  /** L'Europe entière, dans la place que le panneau laisse : exactement là où l'on arrive depuis Orbitarium. */
+  const cadrerLEurope = (reglages) => {
+    cadre = cadrerLEurope;
+    const europe = passage.cadre();
+    const libre = innerHeight - place;
+    if (place) Object.assign(europe, { y: libre / 2, rayon: Math.min(europe.rayon, libre / 0.75) });
+    carte.flyTo({ ...versLeCadre(carte, europe), ...reglages });
   };
   carte.on("movestart", (e) => {
     if (e.originalEvent) cadre = null;
@@ -586,7 +620,7 @@ async function demarrer() {
   const zonesGps = journee.gps?.origines?.foyers ?? [];
   const coins = (listes) => listes.flatMap(([ouest, sud, est, nord]) => [[ouest, sud], [est, nord]]);
   const LIMITES = {
-    disparus: coins((journee.panoptes ?? []).map((p) => p.limites)),
+    enquetes: coins((journee.panoptes ?? []).map((p) => p.limites)),
     image: coins((journee.panoptes ?? []).map((p) => p.limites)),
     gps: coins([...lieuxGps, ...zonesGps].map((l) => l.limites)),
     tout: [],
@@ -597,26 +631,35 @@ async function demarrer() {
   };
 
   function choisirLaVue(nom, { surPlace = false } = {}) {
-    if (nom === "image" && !journee.panoptes?.length) nom = "disparus";
+    if (nom === "image" && !journee.panoptes?.length) nom = "bateaux";
+    if (nom === "enquetes" && !journee.enquetes?.liste.length) nom = "bateaux";
     if (demo?.arreter()) feuille.actualiser(); // la place du bas revient au panneau
     fermerTout();
     document.body.dataset.vue = nom;
     history.replaceState(null, "", `#${nom}`);
-    for (const choisi of document.querySelectorAll("input[name=vue]")) choisi.checked = choisi.value === nom;
+    const groupe = nom === "enquetes" ? "bateaux" : nom; // les enquêtes sont un gros plan sur les bateaux
+    for (const choisi of document.querySelectorAll("input[name=vue]")) choisi.checked = choisi.value === groupe;
     dessiner();
     enquetes.montrerLesSignaux();
     carte.setMaxZoom(ZOOM_DE_LA_CARTE);
     carte.resize(); // la frise et le panneau changent la taille de la carte
     if (nom === "tout" && demandee === null) frise.demarrer(); // les avions pèsent lourd : seulement si on les regarde
     if (nom === "image") feuille.poser("milieu"); // le lien vers le satellite doit se voir sans rien toucher
-    if (surPlace) cadre = null;
+    if (surPlace) cadre = cadrerLEurope;
     else cadrerLaVue(nom);
   }
   function cadrerLaVue(nom) {
-    if (LIMITES[nom]?.length) cadrer(autour(LIMITES[nom]));
+    if (nom === "bateaux") cadrerLEurope();
+    else if (LIMITES[nom]?.length) cadrer(autour(LIMITES[nom]));
     else cadrerLeGlobe();
   }
   document.getElementById("choix").addEventListener("change", (e) => choisirLaVue(e.target.value));
+  // « Bateaux » est déjà coché pendant les enquêtes : l'appuyer ne change rien pour le formulaire, mais on veut revenir.
+  document.getElementById("choix").addEventListener("click", (e) => {
+    if (e.target.value === "bateaux" && vue() === "enquetes") choisirLaVue("bateaux");
+  });
+  document.getElementById("voir-enquetes").addEventListener("click", () => choisirLaVue("enquetes"));
+  document.getElementById("voir-bateaux").addEventListener("click", () => choisirLaVue("bateaux"));
   addEventListener("hashchange", () => vueDeLAdresse() && choisirLaVue(vueDeLAdresse()));
 
   // --- La démo ---
@@ -640,12 +683,12 @@ async function demarrer() {
     demo.jouer();
   };
   function finirLaDemo() {
-    choisirLaVue("disparus");
+    choisirLaVue("bateaux");
     document.querySelector("input[name=vue]:checked").focus({ preventScroll: true });
   }
-  const revoir = document.getElementById("revoir-demo");
-  revoir.hidden = !demo;
-  revoir.addEventListener("click", jouerLaDemo);
+  const voirLaDemo = document.getElementById("voir-demo");
+  voirLaDemo.hidden = !demo;
+  voirLaDemo.addEventListener("click", jouerLaDemo);
 
   // --- Les menus : trouver un lieu ou un navire sans souris ---
   const nonVus = journee.positions?.navires ?? [];
@@ -753,20 +796,20 @@ async function demarrer() {
       });
     },
     photo: () => carte.redraw().getCanvas(),
-    revenir: () => choisirLaVue(vue() === "demo" ? "disparus" : vue()),
+    revenir: () => choisirLaVue(vue() === "demo" ? "bateaux" : vue()),
   });
 
   await passage.fin; // l'image d'Orbitarium s'efface d'abord, la carte bouge ensuite
   if (demo && !directe) {
     retenirLaDemo(); // dès le début : si on part avant la fin, elle ne recommence pas toute seule
     jouerLaDemo();
-  } else choisirLaVue(directe ?? "disparus", { surPlace: arrive && !vueDeLAdresse() });
+  } else choisirLaVue(directe ?? "bateaux", { surPlace: arrive && !vueDeLAdresse() });
 }
 
 demarrer().catch((erreur) => {
   console.error(erreur);
   globalThis.passage.montrer(); // ne pas laisser l'image d'Orbitarium cacher le message
   document.getElementById("chargement").hidden = true;
-  if (document.body.dataset.vue === "demo") document.body.dataset.vue = "disparus"; // ne pas laisser un écran vide
+  if (document.body.dataset.vue === "demo") document.body.dataset.vue = "bateaux"; // ne pas laisser un écran vide
   prevenir(enClair(erreur, "La carte ne s'est pas affichée. Recharge la page."));
 });

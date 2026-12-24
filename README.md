@@ -4,7 +4,8 @@ Une carte de la mer, du ciel et du brouillage GPS sur l'Europe et le Moyen-Orien
 avec des données **publiques et passées** (au moins 24 h de décalage).
 
 Au lancement, une démo de 30 secondes montre un vrai test : un navire connu dont le signal a été caché, et la réponse du
-moteur. Ensuite, trois choix : **Bateaux disparus**, **GPS brouillé** ou **Tout voir**.
+moteur. Ensuite, trois choix : **Bateaux**, **GPS brouillé** ou **Tout voir**. Les bateaux reliés à un signal sont
+en bleu, les autres en orange, et le bouton « 15 enquêtes » zoome sur le Danemark.
 
 Les mots techniques sont expliqués dans le [glossaire](GLOSSAIRE.md), et les licences dans [LICENCES.md](LICENCES.md).
 
@@ -609,8 +610,9 @@ La démo raconte un des 702 tests de la vérification : un cargo de 120 m, le 29
 .venv/bin/python -m panoptes.serveur
 ```
 
-Puis ouvrir http://localhost:8471 dans le navigateur. L'adresse retient le choix : `#disparus`, `#gps`, `#tout`, ou `#image` pour
-les images du satellite SENTINEL-1D. Sans choix, la démo se lance à la première visite seulement ; « Revoir la démo » la relance.
+Puis ouvrir http://localhost:8471 dans le navigateur. L'adresse retient le choix : `#bateaux`, `#enquetes`, `#gps`, `#tout`,
+ou `#image` pour les images du satellite SENTINEL-1D. L'ancienne adresse `#disparus` ouvre les bateaux. Sans choix, la démo se
+lance à la première visite seulement ; « Voir la démo » la relance. En venant d'Orbitarium, on arrive sur les bateaux.
 
 - `carte_exporter` prépare les fichiers du navigateur dans `data/web/` : un fichier d'avions par heure,
   les câbles, le fond de carte et les zones grises.
@@ -620,7 +622,7 @@ les images du satellite SENTINEL-1D. Sans choix, la démo se lance à la premiè
   dans « Tout voir » et dans « Sources et limites ».
 - Une case de 1° est **grise** si des avions y ont été captés pendant moins de 10 minutes dans la journée.
   Pas de données ne veut pas dire qu'il ne se passe rien.
-- La page est dans `web/` : `carte.js` dessine le globe, `satellite.js` pose l'image de la Terre, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
+- La page est dans `web/` : `carte.js` dessine le globe, `satellite.js` pose l'image de la Terre, `bateaux.js` les points bleus et orange, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
   téléphone, `fiche.js` écrit la fiche d'un point, `frise.js` gère l'heure, `avions.js` relit les avions.
 - En haut, « Espace | Mer » passe à [Orbitarium](https://github.com/louis75aubin-prog/orbitarium). Les deux sites forment une seule
   appli, avec une seule icône. `web/js/passage.js` et `web/passage.css` sont **les mêmes fichiers dans les deux dépôts** : une

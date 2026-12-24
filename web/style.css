@@ -60,6 +60,7 @@
   --gris: #aeaeb2;
   --avion: #ffffff;
   --navire: #64d2ff;
+  --sans-ais: #ff9f0a;
   --panoptes: #30d158;
   --signal: #ffd60a;
   --brouillage: #ff453a;
@@ -144,7 +145,8 @@ a {
 /* Chaque choix n'affiche que ce qui le concerne. La frise ne sert qu'aux avions. */
 [data-vue="demo"] .panneau,
 .page-carte:not([data-vue="tout"]) .frise,
-[data-vue="disparus"] .vue:not([data-pour="disparus"]),
+[data-vue="bateaux"] .vue:not([data-pour="bateaux"]),
+[data-vue="enquetes"] .vue:not([data-pour="enquetes"]),
 [data-vue="gps"] .vue:not([data-pour="gps"]),
 [data-vue="tout"] .vue:not([data-pour="tout"]),
 [data-vue="image"] .vue:not([data-pour="image"]) {
@@ -225,6 +227,34 @@ legend {
 .vue > .liste {
   margin-top: var(--space-3);
 }
+/* La légende tient sur une ligne, pour se lire sans toucher au panneau. */
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--label-secondary);
+  font-size: var(--text-footnote);
+}
+.legende span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.legende i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--navire) 0 4px, transparent 4.5px) var(--mer);
+}
+.legende .sans-ais {
+  background: radial-gradient(circle, var(--sans-ais) 0 5px, transparent 5.5px) var(--mer);
+}
+.legende .hachures {
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, var(--gris) 0 1px, transparent 1px 4px) var(--mer);
+}
 
 /* --- « En savoir plus » --- */
 #contenu summary {
@@ -292,6 +322,46 @@ main {
   border-radius: var(--radius-lg);
   background: var(--bg-tertiary);
   box-shadow: var(--ombre);
+}
+/* --- Le bouton posé sur la carte : vers les 15 enquêtes, et retour --- */
+.pastille {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--space-4);
+  left: var(--space-4);
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--doigt);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  box-shadow: var(--ombre);
+  color: var(--label-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-vue="bateaux"] #voir-enquetes,
+[data-vue="enquetes"] #voir-bateaux {
+  display: flex;
+}
+/* Une enquête a besoin de toute la carte. Elle se ferme par sa croix. */
+body:has(#enquete:not([hidden])) .pastille {
+  display: none;
+}
+.pastille .losange {
+  width: 11px;
+  height: 11px;
+  background: var(--signal);
+  outline: 1.5px solid var(--mer);
+  transform: rotate(45deg);
+}
+.pastille svg {
+  width: 8px;
+  height: 14px;
+  color: var(--lien);
 }
 #message[hidden] {
   display: none;
@@ -416,6 +486,20 @@ main {
 }
 .fiche dt {
   color: var(--label-secondary);
+}
+/* Trois faits côte à côte : lisibles d'un coup d'œil, même quand le panneau est en bas. */
+.fiche .faits {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block: var(--space-2);
+}
+.faits dt {
+  font-size: var(--text-caption1);
+}
+.fiche .faits dd {
+  font-weight: 600;
+  text-align: left;
 }
 .fiche dd {
   text-align: right;
@@ -664,6 +748,10 @@ svg.trait {
 .cle-navire::before {
   border-color: var(--navire);
   background: var(--navire);
+}
+.cle-sans-ais::before {
+  border-color: var(--sans-ais);
+  background: var(--sans-ais);
 }
 .cle-panoptes::before {
   border-color: var(--panoptes);
@@ -1174,6 +1262,10 @@ tbody tr:last-child td {
   .heures {
     display: none;
   }
+  .pastille {
+    bottom: calc(var(--haut, 188px) + 30px); /* au-dessus de la zone à toucher de la poignée, comme les crédits */
+    transition: bottom 300ms var(--ease-panneau), opacity var(--duration-fast) linear;
+  }
   /* Le bouton « i » des crédits passe au-dessus de ce qui couvre le bas de la carte. */
   .maplibregl-ctrl-bottom-right {
     bottom: var(--haut, 188px);
@@ -1191,7 +1283,7 @@ tbody tr:last-child td {
     inset: -14px -10px -6px;
   }
   /* Panneau tout en haut : il ne reste qu'une bande de carte, les boutons s'y marchaient dessus. */
-  [data-panneau="haut"] .maplibregl-control-container {
+  [data-panneau="haut"] :is(.maplibregl-control-container, .pastille) {
     visibility: hidden;
   }
 }
@@ -1239,10 +1331,11 @@ tbody tr:last-child td {
 .panneau,
 .frise,
 .demo,
+.pastille,
 .maplibregl-control-container {
   transition: opacity var(--duration-fast) linear;
 }
-.passage-part :is(.panneau, .frise, .demo, .maplibregl-control-container, #message) {
+.passage-part :is(.panneau, .frise, .demo, .pastille, .maplibregl-control-container, #message) {
   opacity: 0;
   pointer-events: none;
 }

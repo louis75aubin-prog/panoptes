@@ -11,7 +11,10 @@ import pytest
 from panoptes import config, demo_exporter, serveur
 
 ACCUEIL = (config.RACINE / "web" / "index.html").read_text("utf-8")
+CARTE = (config.RACINE / "web" / "js" / "carte.js").read_text("utf-8")
+BATEAUX = (config.RACINE / "web" / "js" / "bateaux.js").read_text("utf-8")
 DEMO = config.DONNEES / "web" / "demo.json"
+NAVIRES = config.DONNEES / "web" / "navires.geojson"
 avec_node = pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
 
 
@@ -23,10 +26,53 @@ def node(script: str):
 # --- La page ---
 
 
-def test_trois_choix_seulement_et_les_bateaux_disparus_par_defaut():
+def test_trois_choix_seulement_et_les_bateaux_par_defaut():
     choix = re.findall(r'<input type="radio" name="vue" value="(\w+)"( checked)? /><span>([^<]+)', ACCUEIL)
-    assert choix == [("disparus", " checked", "Bateaux disparus"), ("gps", "", "GPS brouillé"), ("tout", "", "Tout voir")]
-    assert re.findall(r'class="vue" data-pour="(\w+)"', ACCUEIL) == ["disparus", "image", "gps", "tout"]  # « image » n'est pas un choix : on y vient par un lien
+    assert choix == [("bateaux", " checked", "Bateaux"), ("gps", "", "GPS brouillé"), ("tout", "", "Tout voir")]
+    assert re.findall(r'class="vue" data-pour="(\w+)"', ACCUEIL) == ["bateaux", "enquetes", "image", "gps", "tout"]
+    assert 'id="voir-enquetes"' in ACCUEIL and 'id="voir-bateaux"' in ACCUEIL  # les enquêtes s'ouvrent par un bouton, avec un retour
+
+
+def test_les_cadres_verts_ne_sont_que_dans_les_enquetes():
+    vues = re.search(r"const VUES = \{(.+?)\n\};", CARTE, re.S)[1]
+    assert re.findall(r'(\w+): \[[^]]*"cadres"', vues) == ["enquetes"]
+    assert 'montrer("panoptes-bord", choix.has("cadres"));' in CARTE
+
+
+def test_les_anciens_liens_marchent_toujours():
+    """#disparus a été publié : l'adresse doit ouvrir les bateaux, pas une page vide."""
+    assert 'ANCIENS_NOMS = { disparus: "bateaux" }' in CARTE and "ANCIENS_NOMS[lu] ?? lu" in CARTE
+    assert "disparus" not in ACCUEIL + (config.RACINE / "web" / "sources.html").read_text("utf-8")
+
+
+@avec_node
+def test_la_phrase_du_haut_lit_ses_nombres_dans_les_donnees():
+    phrase, vide = node("""
+        import { resumer } from "./web/js/bateaux.js";
+        console.log(JSON.stringify([resumer({ avec_ais: 30, sans_ais: 12 }, "2026-12-01"), resumer(null, "2026-12-01")]));
+    """)
+    assert phrase == "42 bateaux vus depuis l'espace le 1 décembre. 12 ne sont reliés à aucun signal."
+    assert vide.startswith("Pas de bateaux")
+    assert not re.search(r"7.?109|2.?209|\b15 enquêtes", ACCUEIL + CARTE + BATEAUX)  # aucun nombre du jour écrit à la main
+
+
+@avec_node
+def test_l_orange_est_plus_visible_que_le_bleu():
+    bleu, orange = node("""
+        import { couches } from "./web/js/bateaux.js";
+        console.log(JSON.stringify(couches((nom) => nom)));
+    """)
+    assert (bleu["paint"]["circle-color"], orange["paint"]["circle-color"]) == ("navire", "sans-ais")
+    assert (bleu["filter"][2], orange["filter"][2]) == (True, False)  # la liste va du dessous vers le dessus : l'orange est devant
+    tailles = [c["paint"]["circle-radius"][3:] for c in (bleu, orange)]
+    assert tailles[0][::2] == tailles[1][::2] and all(o > b for b, o in zip(tailles[0][1::2], tailles[1][1::2]))
+
+
+@pytest.mark.skipif(not NAVIRES.exists(), reason="navires pas encore exportés")
+def test_reel_la_phrase_compte_les_points_de_la_carte():
+    ais = [f["properties"]["ais"] for f in json.loads(NAVIRES.read_text("utf-8"))["features"]]
+    compte = json.loads((NAVIRES.parent / "journee.json").read_text("utf-8"))["navires"]
+    assert (compte["avec_ais"], compte["sans_ais"]) == (sum(ais), len(ais) - sum(ais))
 
 
 def test_plus_de_dossiers_sur_la_carte_mais_la_mesure_reste():
@@ -148,18 +194,22 @@ def test_le_panneau_va_au_niveau_le_plus_proche_du_geste():
 @avec_node
 def test_chaque_fiche_a_une_seule_phrase_et_n_accuse_personne():
     fiches = node("""
-        import { texteAvion, texteCable, texteNavire, textePanoptes, texteSansDonnees } from "./web/js/fiche.js";
+        import { texteAvion, texteCable, textePanoptes, texteSansDonnees } from "./web/js/fiche.js";
+        import { texteDuBateau } from "./web/js/bateaux.js";
         const n = { minute: 600, longueur_m: 91, type: "cargo" };
         console.log(JSON.stringify([
           texteAvion({ methode: "adsb", vitesse: 800, altitude: 10000, tranche: "haute" }), texteAvion({ methode: "mlat", tranche: "sol" }),
-          texteNavire({ ...n, ais: true }), texteNavire({ ...n, ais: false }),
+          texteDuBateau({ ...n, ais: true }), texteDuBateau({ ...n, ais: false, type: "inconnu" }),
           textePanoptes({ ...n, ais: true }), textePanoptes({ minute: 600 }), textePanoptes({ minute: 600, gfw_ais: true }),
           texteCable({ type: "telecom", etat: "inconnu", longueur_km: 12.4 }, "emodnet"), texteSansDonnees(true, false, 10), texteSansDonnees(false, false, 10),
         ]));
     """)
     assert fiches.pop() is None
-    for titre, lignes, suite, phrase in fiches:
+    for titre, lignes, suite, phrase, *_ in fiches:
         assert titre and phrase.endswith(".") and phrase.count(". ") == 0 and "undefined" not in json.dumps([titre, lignes, suite, phrase])
-        assert not re.search("illégal|suspect|espion", json.dumps([titre, suite, phrase], ensure_ascii=False).lower())
-    assert fiches[1][3] == "Au sol." and "ça ne prouve rien" in fiches[3][3] and fiches[5][0] == "Non identifié"
+        texte = json.dumps([titre, suite, phrase], ensure_ascii=False).lower().replace("ne veut pas dire suspect", "")
+        assert not re.search("illégal|suspect|espion", texte)
+    assert fiches[1][3] == "Au sol." and fiches[5][0] == "Non identifié"
+    assert "« Sans signal » ne veut pas dire suspect" in fiches[3][3] and "suspect" not in fiches[2][3]
+    assert fiches[2][4] == [["Type", "Cargo"], ["Longueur", "91 m"], ["Heure", "10 h 00 UTC"]] and fiches[3][4][0] == ["Type", "Inconnu"]
     assert "ne veut pas dire qu'il ne se passe rien" in fiches[-1][3]

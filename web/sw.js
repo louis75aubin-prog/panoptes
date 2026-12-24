@@ -4,7 +4,7 @@
 const MEMOIRE = "panoptes-1";
 const PAGES = [
   "./", "sources.html", "style.css", "passage.css", "icone.svg",
-  "js/ailleurs.js", "js/avions.js", "js/brouillage.js", "js/carte.js", "js/demo.js", "js/enquete.js", "js/feuille.js", "js/fiche.js", "js/frise.js",
+  "js/ailleurs.js", "js/avions.js", "js/bateaux.js", "js/brouillage.js", "js/carte.js", "js/demo.js", "js/enquete.js", "js/feuille.js", "js/fiche.js", "js/frise.js",
   "js/origine.js", "js/passage.js", "js/positions.js", "js/satellite.js", "js/sources.js",
   "vendor/maplibre-gl/maplibre-gl.css", "vendor/maplibre-gl/maplibre-gl.mjs", "vendor/maplibre-gl/maplibre-gl-worker.mjs",
 ];
