@@ -8,7 +8,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
     />
-    <meta name="description" content="Les bateaux vus depuis l'espace, avec ou sans signal, et le GPS brouillé. Une journée passée de la mer et du ciel, avec des données publiques." />
+    <meta name="description" content="Les navires détectés depuis l'espace, avec ou sans signal, et le GPS brouillé. Des journées passées, avec des données publiques." />
     <title>Panoptès</title>
     <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css" />
     <link rel="stylesheet" href="style.css" />
@@ -37,8 +37,19 @@
       <button id="voir-enquetes" class="pastille" type="button" data-si="enquetes"><i class="losange"></i><span id="voir-enquetes-nom"></span></button>
       <button id="voir-bateaux" class="pastille" type="button">
         <svg class="trait" viewBox="0 0 8 14" aria-hidden="true"><path d="M6.5 1.5 1.5 7l5 5.5" /></svg>
-        Tous les bateaux
+        Toutes les détections
       </button>
+
+      <!-- Une barre par jour, écrite par jours.js. En lecture, les jours s'ajoutent un par un. -->
+      <section id="jours" class="jours" aria-label="Jours montrés" hidden>
+        <button id="jours-lecture" class="bouton-rond" type="button">
+          <svg class="lire" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 3.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.4 0-1.8L7.1 2.3c-.7-.4-1.6.1-1.6.9Z" /></svg>
+          <svg class="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2.5h2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Zm7 0h2a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z" /></svg>
+        </button>
+        <fieldset id="jours-barres">
+          <legend class="invisible">Montrer un seul jour</legend>
+        </fieldset>
+      </section>
 
       <section id="demo" class="demo" aria-labelledby="demo-badge" hidden>
         <header>
@@ -75,12 +86,35 @@
               <span><i class="point sans-ais"></i>Sans signal</span>
               <span><i class="hachures"></i>Pas regardé</span>
             </p>
+            <div class="liste">
+              <label class="rang" hidden>
+                <span class="cle cle-dessin"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" /><path d="M6.5 6.5q5 4.5 0 9M15.5 6.5q-5 4.5 0 9" /></svg></span>
+                <span>Passage</span>
+                <select name="detroit">
+                  <option value="">Choisir</option>
+                </select>
+                <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+              </label>
+              <label class="rang" hidden>
+                <span class="cle cle-dessin"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" /><path d="M4.5 11H9m4 0h4.5M8 14l2-6m2 6 2-6" /></svg></span>
+                <span>Câble abîmé</span>
+                <select name="incident">
+                  <option value="">Choisir</option>
+                </select>
+                <svg class="trait fleches" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 5.5 5 2.5l3 3M2 10.5l3 3 3-3" /></svg>
+              </label>
+            </div>
             <details data-si="navires">
               <summary>En savoir plus</summary>
-              <p>Touche un bateau pour voir son type, sa longueur et l'heure.</p>
+              <p>Touche un point pour voir le type de bateau, sa longueur et l'heure.</p>
+              <p>Un rond avec deux rives marque un passage étroit et très emprunté. Touche-le pour savoir ce que j'y compte.</p>
+              <p>Un rond avec un trait coupé marque un câble abîmé en mer Baltique depuis 2023. Le lieu est approximatif, et la liste n'est peut-être pas complète.</p>
+              <p>Ces incidents sont plus anciens que mes images : aucun bateau de la carte n'y est lié.</p>
+              <p>Je compte des détections, pas des bateaux : un même navire peut être vu plusieurs fois.</p>
+              <p>Une barre plus haute ne veut pas dire plus de bateaux : chaque jour, le satellite regarde une autre partie de la mer. Les enquêtes portent toutes sur le dernier jour.</p>
               <p>Le signal, c'est l'AIS : un message radio par lequel un navire donne sa position. « Sans signal » ne veut pas dire suspect : les petits bateaux et les navires militaires n'ont pas à émettre.</p>
-              <p>Les bateaux ont été repérés par Global Fishing Watch sur des images radar prises à différentes heures. Un bateau vu à deux passages peut être compté deux fois.</p>
-              <p>En gris, le satellite n'a pas regardé : <span class="part-mer"></span> ce jour-là. Ça ne veut pas dire qu'il ne se passe rien.</p>
+              <p>Les détections viennent de Global Fishing Watch, sur des images radar prises à différentes heures.</p>
+              <p>En gris, le satellite n'a pas regardé : <span id="gris-bateaux"></span>. Ça ne veut pas dire qu'il ne se passe rien.</p>
               <p>L'image de la Terre dessous est un décor : la NASA l'a faite en 2004. Aucun bateau n'est repéré dessus.</p>
             </details>
           </section>
@@ -343,6 +377,7 @@
           </header>
           <dl id="fiche-faits" class="faits" hidden></dl>
           <p id="fiche-phrase"></p>
+          <p id="fiche-source" class="note" hidden></p>
           <details id="fiche-details">
             <summary>En savoir plus</summary>
             <dl id="fiche-lignes"></dl>

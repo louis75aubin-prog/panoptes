@@ -1,4 +1,5 @@
-// Les bateaux vus par les satellites radar, une journée entière : les points, la phrase du haut et la fiche d'un bateau.
+// Les détections des satellites radar : les points, la phrase du haut et la fiche d'un point.
+// On dit « détections » : un même navire peut être vu plusieurs fois. La lecture jour par jour est dans jours.js.
 // Les détections viennent de Global Fishing Watch. Les miennes, en vert, sont dessinées dans carte.js.
 
 import { TYPES_NAVIRES } from "./enquete.js";
@@ -8,12 +9,19 @@ export const COUCHES = ["navires-ais", "navires-sans"]; // dans cet ordre : l'or
 
 const selonZoom = (...paires) => ["interpolate", ["linear"], ["zoom"], ...paires];
 
-/** Bleu : un signal AIS est associé. Orange, plus gros et cerclé de sombre : aucun. */
-export function couches(couleur) {
-  const points = (id, avecAis, nomCouleur, rayon, bord) => ({
-    id,
+/**
+ * Plusieurs jours à la fois : des points petits, et de la même taille pour les deux couleurs.
+ * Sinon l'orange, plus gros, couvre la mer entière alors qu'il ne compte que pour un tiers des détections.
+ */
+export const PLUSIEURS_JOURS = { "circle-radius": selonZoom(1.5, 0.7, 3, 1.2, 5, 2.8, 8, 5.5), "circle-stroke-width": selonZoom(4, 0, 6, 1) };
+
+/** Bleu : un signal AIS est associé. Orange, plus gros et cerclé de sombre : aucun. Sans « jour », c'est celui de la carte. */
+export function couches(couleur, jour = "") {
+  const suite = jour && `-${jour}`;
+  const points = (nom, avecAis, nomCouleur, rayon, bord) => ({
+    id: nom + suite,
     type: "circle",
-    source: "navires",
+    source: `navires${suite}`,
     filter: ["==", ["get", "ais"], avecAis],
     paint: {
       "circle-color": couleur(nomCouleur),
@@ -29,23 +37,33 @@ export function couches(couleur) {
   ];
 }
 
-/** La phrase du haut. Les nombres viennent du fichier de la journée, jamais d'ici. */
-export function resumer(navires, jour) {
-  if (!navires) return "Pas de bateaux vus depuis l'espace ce jour-là.";
-  const quand = new Date(`${jour}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
-  const { avec_ais: avec, sans_ais: sans } = navires;
-  return `${nombre(avec + sans)} bateaux vus depuis l'espace le ${quand}. ${nombre(sans)} ne sont reliés à aucun signal.`;
+const enLettres = (jour, forme) => new Date(`${jour}T12:00:00Z`).toLocaleDateString("fr-FR", { ...forme, timeZone: "UTC" });
+
+/** « le 24 novembre », ou « du 13 au 24 novembre » si la carte montre plusieurs jours. */
+export function periode(premier, dernier = premier, annee = {}) {
+  const fin = enLettres(dernier, { day: "numeric", month: "long", ...annee });
+  if (premier === dernier) return `le ${fin}`;
+  const memeMois = premier.slice(0, 7) === dernier.slice(0, 7);
+  return `du ${enLettres(premier, { day: "numeric", ...(!memeMois && { month: "long" }) })} au ${fin}`;
 }
 
-export function texteDuBateau(p) {
+/** La phrase du haut. Les nombres viennent des fichiers de données, jamais d'ici. */
+export function resumer(navires, premier, dernier = premier) {
+  if (!navires) return "Pas de détections depuis l'espace ce jour-là.";
+  const { avec_ais: avec, sans_ais: sans } = navires;
+  const ou = premier === dernier ? " depuis l'espace" : ""; // la phrase tient toujours sur deux lignes
+  return `${nombre(avec + sans)} détections${ou} ${periode(premier, dernier)}. ${nombre(sans)} ne sont reliées à aucun signal.`;
+}
+
+export function texteDuBateau(p, jour) {
   return [
-    p.ais ? "Bateau relié à un signal" : "Bateau sans signal associé",
+    p.ais ? "Détection reliée à un signal" : "Détection sans signal associé",
     [
       ["Longueur", "Estimée sur l'image radar"],
       ["Détecté par", "Global Fishing Watch"],
     ],
     p.ais
-      ? "Panoptès ne garde pas l'identité des navires."
+      ? "Panoptès ne garde pas l'identité des navires : le même peut apparaître un autre jour."
       : "Le signal AIS est obligatoire pour les grands navires de commerce, pas pour les petits bateaux ni les navires militaires. " +
         "Il peut aussi être mal reçu, ou relié au mauvais bateau.",
     p.ais
@@ -54,7 +72,7 @@ export function texteDuBateau(p) {
     [
       ["Type", TYPES_NAVIRES[p.type]],
       ["Longueur", `${nombre(p.longueur_m)} m`],
-      ["Heure", `${heure(p.minute)} UTC`],
+      [enLettres(jour, { day: "numeric", month: "long" }), `${heure(p.minute)} UTC`],
     ],
   ];
 }

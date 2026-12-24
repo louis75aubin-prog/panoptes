@@ -969,6 +969,72 @@ Pour rétrécir l'image radar, je garde le pixel le plus brillant de chaque peti
 - **Piège :** Pourquoi ne pas faire la moyenne, comme d'habitude ?
 - **Réponse :** Un navire ne couvre que quelques pixels : la moyenne le mélangerait à la mer et il disparaîtrait. L'image sert à voir, le moteur utilise toujours l'originale.
 
+### Détection
+Un point brillant que l'ordinateur prend pour un navire, sur une image radar.
+- **Où :** `navires_jours.py`, `bateaux.js` (`resumer`)
+- **Piège :** 75 575 détections en 12 jours, ça fait 75 575 bateaux ?
+- **Réponse :** Non. Un navire vu trois jours compte trois fois. Comme je ne lis jamais l'identité des navires, je ne peux pas dire combien de bateaux différents il y a.
+
+### Cumul
+Chaque jour s'ajoute aux précédents au lieu de les remplacer.
+- **Où :** `jours.js` (`bilan`, `jouer`), `navires_jours.py` (`exporter`)
+- **Piège :** Le gris recule pendant la lecture : le satellite voit de mieux en mieux ?
+- **Réponse :** Non. Il regarde environ un quart de la mer chaque jour, mais pas toujours au même endroit. Le gris du cumul est la mer jamais regardée depuis le 13 novembre : il en reste 31 % à la fin.
+
+### Chargement à la demande
+La page ne télécharge un fichier que lorsqu'elle en a besoin.
+- **Où :** `jours.js` (`charger`)
+- **Piège :** Pourquoi ne pas tout charger au début, pour ne plus attendre ensuite ?
+- **Réponse :** La plupart des gens ne liront pas les 12 jours : la carte s'ouvrirait plus lentement pour rien. Pendant la lecture, le jour suivant se charge pendant qu'on regarde celui d'avant.
+
+### Détroit
+Un bras de mer étroit entre deux terres, qui relie deux mers. Suez, lui, est un canal : il a été creusé.
+- **Où :** `detroits.toml`, `detroits.js`
+- **Piège :** Tu as compté 93 détections au Pas de Calais, alors que plus de 400 navires y passent chaque jour. Tu en as raté 300 ?
+- **Réponse :** Non. Une image montre un seul instant, comme une photo. Les 400 passent tout au long de la journée.
+
+### Cadre de comptage
+Le rectangle dans lequel je compte les détections d'un passage.
+- **Où :** `detroits.toml` (`limites`), `detroits.py` (`compter`)
+- **Piège :** Si tu agrandis le cadre, le nombre monte. Alors il ne veut rien dire ?
+- **Réponse :** Il ne sert pas à comparer deux passages, mais le même passage un autre jour. Le cadre est dessiné sur la carte pour que chacun voie où je compte. Je l'ai choisi sur la forme de la côte, pas sur le résultat.
+
+### « Pas passé » n'est pas zéro
+Zéro veut dire « j'ai regardé et je n'ai rien vu » ; sans passage du satellite, je n'ai pas regardé.
+- **Où :** `detroits.js` (`pasVu`), `detroits.py` (`part_regardee`)
+- **Piège :** Le 24 novembre, combien de détections à Bab-el-Mandeb ?
+- **Réponse :** Je ne sais pas : le satellite n'y est pas passé. Écrire zéro ferait croire que le détroit était vide. La fiche donne donc les jours où il est passé.
+
+### Incident de câble
+Un câble posé au fond de la mer, abîmé ou coupé, dont on a parlé publiquement.
+- **Où :** `incidents.toml`, `incidents.py`, `incidents.js`
+- **Piège :** Ta carte montre des bateaux et des câbles coupés. Lequel a fait le coup ?
+- **Réponse :** Aucun lien possible : mes détections datent de novembre 2026, le dernier incident de janvier 2026. C'est pour ça que les bateaux disparaissent quand une fiche d'incident s'ouvre.
+
+### Lieu approximatif
+Un cercle large dessiné autour de l'endroit le plus probable, quand la position exacte n'est pas publiée.
+- **Où :** `incidents.toml` (`centre`, `rayon_km`, `indice`), `incidents.js` (`cercle`)
+- **Piège :** Un simple point serait plus propre. Pourquoi un cercle ?
+- **Réponse :** Un point ferait croire que je connais l'endroit exact. Le cercle montre que je ne le connais pas, et la fiche dit de quels mots je suis parti.
+
+### Sources croisées
+Vérifier la même information chez au moins deux éditeurs différents avant de l'écrire.
+- **Où :** `incidents.py` (`lire_les_incidents`)
+- **Piège :** Deux articles de presse qui recopient la même agence, ça fait deux sources ?
+- **Réponse :** Pas vraiment, et mon programme ne le voit pas : il vérifie seulement que les deux sites sont différents. C'est à moi de lire, et je préfère un tribunal, un ministère ou l'opérateur du câble.
+
+### Jugement non définitif
+Une décision de justice qui peut encore changer, parce qu'un autre tribunal peut la revoir.
+- **Où :** `incidents.toml` (`etat`, `enquete`)
+- **Piège :** Un tribunal a condamné deux marins. Pourquoi ne pas écrire simplement qu'ils sont coupables ?
+- **Réponse :** Parce que ce n'est pas fini : ils nient et la décision peut être annulée. J'écris ce que le tribunal a décidé, à quelle date, et que ce n'est pas définitif.
+
+### Regroupement
+Quand des ronds sont trop serrés à l'écran, la carte n'en dessine qu'un seul, avec leur nombre.
+- **Où :** `incidents.js` (`sources`, `rassembles`)
+- **Piège :** Le rond dit « 3 incidents de câbles ». Les trois ont eu lieu au même endroit ?
+- **Réponse :** Non, ils sont seulement proches à cette échelle. En touchant le rond, la carte s'approche et les sépare.
+
 ### Bateau « sans signal associé »
 Un bateau vu par le radar du satellite, mais qu'aucun message AIS reçu ne permet d'identifier.
 - **Où :** `bateaux.js` (`resumer`, `texteDuBateau`), `carte.js` (`appliquer`)
@@ -977,9 +1043,9 @@ Un bateau vu par le radar du satellite, mais qu'aucun message AIS reçu ne perme
 
 ### Ordre de dessin
 Les couches se dessinent l'une après l'autre, et la dernière recouvre les autres.
-- **Où :** `bateaux.js` (`COUCHES`, `couches`)
+- **Où :** `bateaux.js` (`COUCHES`, `couches`, `PLUSIEURS_JOURS`)
 - **Piège :** Ta carte a l'air pleine d'orange : l'orange est-il majoritaire ?
-- **Réponse :** Non, il y a 4 900 bleus pour 2 209 oranges. L'orange est plus gros et dessiné par-dessus pour se voir, donc il cache des bleus. La phrase du haut donne les vrais nombres.
+- **Réponse :** Non, il y a 4 900 bleus pour 2 209 oranges. L'orange est plus gros et dessiné par-dessus pour se voir, donc il cache des bleus. La phrase du haut donne les vrais nombres. Quand plusieurs jours sont affichés, les deux couleurs ont la même taille.
 
 ### Le plus proche du doigt
 Quand plusieurs points sont sous le doigt, la page mesure la distance à chacun et garde la plus petite.

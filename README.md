@@ -4,8 +4,9 @@ Une carte de la mer, du ciel et du brouillage GPS sur l'Europe et le Moyen-Orien
 avec des données **publiques et passées** (au moins 24 h de décalage).
 
 Au lancement, une démo de 30 secondes montre un vrai test : un navire connu dont le signal a été caché, et la réponse du
-moteur. Ensuite, trois choix : **Bateaux**, **GPS brouillé** ou **Tout voir**. Les bateaux reliés à un signal sont
-en bleu, les autres en orange, et le bouton « 15 enquêtes » zoome sur le Danemark.
+moteur. Ensuite, trois choix : **Bateaux**, **GPS brouillé** ou **Tout voir**. Les détections reliées à un signal sont
+en bleu, les autres en orange. Le bouton de lecture remplit la mer jour par jour, du 13 au 24 novembre 2026, et le bouton
+« 15 enquêtes » zoome sur le Danemark. Sept ronds blancs marquent des passages très empruntés, de Gibraltar à Ormuz.
 
 Les mots techniques sont expliqués dans le [glossaire](GLOSSAIRE.md), et les licences dans [LICENCES.md](LICENCES.md).
 
@@ -155,6 +156,59 @@ Limites de cette couche :
 - Usage **non commercial** seulement (CC BY-NC 4.0).
 
 La carte marche aussi sans ces fichiers : la partie « Mer » est alors cachée.
+
+### Douze jours, un par un
+
+```bash
+.venv/bin/python -m panoptes.navires_jours 2026-11-13 2026-11-24   # après carte_exporter, environ 1 min 30
+```
+
+La vue « Bateaux » s'ouvre sur le 24 novembre, le jour des enquêtes. Le bouton de lecture repart du 13 et ajoute un jour par
+seconde ; toucher une barre montre ce jour-là seul. En tout, 75 575 détections, dont 25 502 sans signal associé.
+
+- **Des détections, pas des bateaux.** Un navire vu trois jours compte trois fois. Sans l'identité des navires, que je ne lis
+  jamais, je ne peux pas dire combien de bateaux différents il y a.
+- **Une barre plus haute ne veut pas dire plus de bateaux.** Le satellite regarde chaque jour une autre partie de la mer.
+- **Le gris recule.** 75 % de la mer n'a pas été regardée le 13 novembre. Après 12 jours, il en reste 31 % jamais regardée.
+- **Chaque jour a son fichier**, environ 65 Ko une fois compressé, lu seulement quand on le montre.
+- **Même taille pour les deux couleurs** quand plusieurs jours sont affichés. Avec un seul jour, l'orange est plus gros pour se
+  voir ; sur 12 jours, il aurait couvert toute la mer alors qu'il ne compte que pour un tiers.
+
+### Sept passages
+
+```bash
+.venv/bin/python -m panoptes.detroits   # après navires_jours, quelques secondes
+```
+
+Gibraltar, Pas de Calais, détroits danois, Bosphore, Suez, Bab-el-Mandeb et Ormuz ont un rond sur la vue « Bateaux ». Leur
+fiche donne trois phrases, une source et le nombre de détections du jour montré ; pendant la lecture, le compte suit.
+
+- **Tout est écrit dans [zones/detroits.toml](zones/detroits.toml)** : le cadre où je compte, les phrases et la source.
+- **« Pas passé » n'est pas zéro.** Le 24 novembre, le satellite n'a pas regardé Bab-el-Mandeb : la fiche le dit, et donne les
+  jours où il est passé. Sinon, le nombre est toujours suivi de la part de mer regardée.
+- **Suez et le Bosphore ne sont comptés qu'à leurs entrées**, et dans les lacs du milieu pour Suez : ces données s'arrêtent à 1 km
+  des côtes, et ils sont plus étroits.
+- **À Ormuz, 119 des 151 détections du 24 novembre sont sans signal.** Le GPS y était sans doute brouillé ce jour-là, ce qui
+  fausse les positions envoyées. C'est une explication possible, pas une preuve, et elle n'accuse personne.
+- **Ne pas comparer deux passages** : les cadres n'ont pas la même taille, et le satellite n'y passe pas aussi souvent.
+
+### Dix câbles abîmés en mer Baltique
+
+```bash
+.venv/bin/python -m panoptes.incidents   # une seconde
+```
+
+Les incidents publics depuis 2023, du 7 octobre 2023 au 2 janvier 2026. Chaque fiche donne la date, le lieu approximatif,
+l'état de l'enquête et deux ou trois sources, d'au moins deux éditeurs différents.
+
+- **Tout est écrit dans [zones/incidents.toml](zones/incidents.toml)**, sources relues le 24 décembre 2026.
+- **Le lieu est mon estimation.** Les positions exactes ne sont pas publiées : je pars des mots des sources et du tracé du câble,
+  puis je dessine un cercle d'au moins 20 km de rayon.
+- **Personne n'est accusé** : aucun nom de personne, d'entreprise ni de navire. Une décision de justice est donnée avec sa date, et
+  la fiche dit si elle n'est pas définitive.
+- **Aucun bateau de la carte n'est relié.** Mes détections datent de novembre 2026, le dernier incident de janvier 2026. Quand une
+  fiche s'ouvre, les bateaux, la mer pas regardée et les passages disparaissent.
+- **« Résultat inconnu » veut dire que je n'ai rien trouvé**, pas que l'enquête est finie. La liste n'est peut-être pas complète.
 
 ## Mes détections radar
 
@@ -622,7 +676,7 @@ lance à la première visite seulement ; « Voir la démo » la relance. En vena
   dans « Tout voir » et dans « Sources et limites ».
 - Une case de 1° est **grise** si des avions y ont été captés pendant moins de 10 minutes dans la journée.
   Pas de données ne veut pas dire qu'il ne se passe rien.
-- La page est dans `web/` : `carte.js` dessine le globe, `satellite.js` pose l'image de la Terre, `bateaux.js` les points bleus et orange, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
+- La page est dans `web/` : `carte.js` dessine le globe, `satellite.js` pose l'image de la Terre, `bateaux.js` les points bleus et orange, `jours.js` la lecture jour par jour, `detroits.js` les 7 passages, `incidents.js` les câbles abîmés, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
   téléphone, `fiche.js` écrit la fiche d'un point, `frise.js` gère l'heure, `avions.js` relit les avions.
 - En haut, « Espace | Mer » passe à [Orbitarium](https://github.com/louis75aubin-prog/orbitarium). Les deux sites forment une seule
   appli, avec une seule icône. `web/js/passage.js` et `web/passage.css` sont **les mêmes fichiers dans les deux dépôts** : une

@@ -1,0 +1,88 @@
+# Les 7 passages de la vue « Bateaux » : 6 détroits et un canal. Lu par panoptes.detroits.
+# limites : le cadre où l'on compte, en degrés [ouest, sud, est, nord]. Choisi sur la forme de la côte, jamais sur le résultat.
+# phrases : trois. La première dit ce que relie le passage, la deuxième vient de la source, la troisième aide à lire le nombre.
+# source : la page a été lue le 24 décembre 2026. Un chiffre qui peut changer est toujours daté dans la phrase.
+
+[[detroits]]
+id = "gibraltar"
+nom = "Détroit de Gibraltar"
+court = "Gibraltar"
+limites = [-6.1, 35.7, -5.2, 36.25]
+phrases = [
+  "Il relie l'océan Atlantique à la mer Méditerranée.",
+  "Au plus étroit, l'Espagne n'est qu'à 13 km du Maroc.",
+  "Un navire à l'ancre peut être compté plusieurs jours de suite.",
+]
+source = { nom = "NASA, 2023", url = "https://science.nasa.gov/earth/earth-observatory/the-strait-of-gibraltar-151478/" }
+
+[[detroits]]
+id = "pas-de-calais"
+nom = "Manche, au Pas de Calais"
+court = "Pas de Calais"
+limites = [1.0, 50.6, 2.1, 51.3]
+phrases = [
+  "Il relie la Manche à la mer du Nord, entre la France et l'Angleterre.",
+  "Plus de 400 navires de commerce y passent chaque jour.",
+  "Une image ne montre que ceux présents à cet instant : le nombre est donc plus petit.",
+]
+source = { nom = "garde-côtes britanniques, 2024", url = "https://www.gov.uk/government/publications/dover-strait-crossings-channel-navigation-information-service/dover-strait-crossings-channel-navigation-information-service-cnis" }
+
+[[detroits]]
+id = "danois"
+nom = "Détroits danois"
+court = "Détroits danois"
+limites = [9.6, 54.4, 13.0, 56.2]
+phrases = [
+  "Ils relient la mer Baltique à la mer du Nord.",
+  "L'un d'eux, l'Øresund, est l'un des passages les plus fréquentés du monde.",
+  "Près de Copenhague et de Malmö, des navires attendent sans bouger : le même peut être compté plusieurs jours.",
+]
+source = { nom = "Agence spatiale européenne, 2026", url = "https://www.esa.int/ESA_Multimedia/Images/2026/03/Earth_from_Space_Maritime_highways_in_the_OEresund_Strait" }
+
+[[detroits]]
+id = "bosphore"
+nom = "Bosphore"
+court = "Bosphore"
+limites = [28.7, 40.75, 29.5, 41.5]
+phrases = [
+  "Il relie la mer Noire à la mer de Marmara, et traverse Istanbul.",
+  "C'est l'un des passages les plus fréquentés du monde.",
+  "Il est trop étroit pour ces données : je ne compte qu'à ses deux entrées.",
+]
+source = { nom = "Agence spatiale européenne, 2019", url = "https://www.esa.int/ESA_Multimedia/Images/2019/03/The_Bosphorus_Strait_Turkey" }
+
+[[detroits]]
+id = "suez"
+nom = "Canal de Suez"
+court = "Suez"
+limites = [32.2, 29.5, 32.8, 31.6]
+phrases = [
+  "Long de 193 km, il relie la mer Méditerranée à la mer Rouge.",
+  "Il évite aux navires de faire le tour de l'Afrique.",
+  "Il est trop étroit pour ces données : je compte surtout à ses deux entrées, où des navires attendent parfois plusieurs jours.",
+]
+source = { nom = "NASA, 2016", url = "https://science.nasa.gov/earth/earth-observatory/the-new-suez-canal-87948/" }
+
+[[detroits]]
+id = "bab-el-mandeb"
+nom = "Bab-el-Mandeb"
+court = "Bab-el-Mandeb"
+limites = [43.0, 12.3, 43.7, 13.0]
+phrases = [
+  "Il relie la mer Rouge au golfe d'Aden, sur la route du canal de Suez.",
+  "En novembre 2026, l'ONU y signalait environ un quart de passages en moins depuis juillet.",
+  "Le satellite y passe rarement : certains jours, il n'y a rien à compter.",
+]
+source = { nom = "ONU Info, 13 novembre 2026", url = "https://news.un.org/en/story/2026/11/1168804" }
+
+[[detroits]]
+id = "ormuz"
+nom = "Détroit d'Ormuz"
+court = "Ormuz"
+limites = [55.8, 25.8, 57.1, 27.1]
+phrases = [
+  "Il relie le golfe Persique au golfe d'Oman et à l'océan Indien.",
+  "En novembre 2026, l'ONU y signalait environ 65 % de passages en moins qu'avant le conflit.",
+  "Le 24 novembre, le GPS y était sans doute brouillé : une position faussée peut expliquer des points orange.",
+]
+source = { nom = "ONU Info, 13 novembre 2026", url = "https://news.un.org/en/story/2026/11/1168804" }

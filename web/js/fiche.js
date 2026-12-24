@@ -1,5 +1,5 @@
 // La fiche d'un point : un titre, une phrase, et le détail derrière « En savoir plus ».
-// Un texte de fiche est toujours une liste : [titre, lignes du tableau, suite, phrase, faits à montrer tout de suite].
+// Un texte de fiche est toujours une liste : [titre, lignes du tableau, suite, phrase, faits à montrer tout de suite, une source ou plusieurs].
 
 import { lier, TYPES_NAVIRES } from "./enquete.js";
 import { heure, nombre } from "./frise.js";
@@ -50,13 +50,13 @@ export function texteCable(p, source) {
 }
 
 /** Un endroit gris : dire ce qui manque, et ne rien conclure. */
-export function texteSansDonnees(ciel, mer, minutes) {
+export function texteSansDonnees(ciel, mer, minutes, quand = "ce jour-là") {
   if (!ciel && !mer) return null;
   return [
     ciel && mer ? "Ciel et mer sans données" : ciel ? "Ciel sans données" : "Mer non regardée",
     [
       ...(ciel ? [["Ciel", `Avions captés pendant moins de ${minutes} minutes dans la journée`]] : []),
-      ...(mer ? [["Mer", "Aucun passage du radar utilisé par Global Fishing Watch ce jour-là"]] : []),
+      ...(mer ? [["Mer", `Aucun passage du radar utilisé par Global Fishing Watch ${quand}`]] : []),
     ],
     "",
     "Impossible de conclure : ça ne veut pas dire qu'il ne se passe rien.",
@@ -64,7 +64,7 @@ export function texteSansDonnees(ciel, mer, minutes) {
 }
 
 /** Affiche les fiches dans le panneau. Tout est écrit en texte simple : les noms viennent d'autres sites. */
-export function creerFiche(feuille, entourer, ensuite) {
+export function creerFiche(feuille, entourer, ensuite, quandLeGenreChange = () => {}) {
   const $ = (id) => document.getElementById(id);
   const definir = ([nom, valeur]) => [
     Object.assign(document.createElement("dt"), { textContent: nom }),
@@ -72,9 +72,15 @@ export function creerFiche(feuille, entourer, ensuite) {
   ];
   let ouverte = null; // ce que montre la fiche : « avion », « point »...
 
+  function changer(genre) {
+    const avant = ouverte;
+    ouverte = genre;
+    if (avant !== genre) quandLeGenreChange(genre, avant);
+  }
+
   function fermer() {
     if (!ouverte) return;
-    ouverte = null;
+    changer(null);
     entourer(null);
     feuille.montrer("accueil");
   }
@@ -86,8 +92,8 @@ export function creerFiche(feuille, entourer, ensuite) {
     if (genre) ensuite(genre);
   }
 
-  function ouvrir([titre, lignes, suite, phrase, faits = []], { genre = "point", lieu = null, figure = null } = {}) {
-    ouverte = genre;
+  /** Écrit le texte sans rien bouger : une fiche ouverte peut ainsi suivre la lecture jour par jour. */
+  function ecrire([titre, lignes, suite, phrase, faits = [], source = null]) {
     $("fiche-titre").textContent = lier(titre);
     $("fiche-phrase").textContent = lier(phrase);
     $("fiche-faits").replaceChildren(
@@ -100,6 +106,14 @@ export function creerFiche(feuille, entourer, ensuite) {
     $("fiche-faits").hidden = !faits.length;
     $("fiche-lignes").replaceChildren(...lignes.flatMap(definir));
     $("fiche-suite").textContent = lier(suite);
+    const liens = [source ?? []].flat().map(({ nom, url }) => Object.assign(document.createElement("a"), { textContent: lier(nom), href: url, target: "_blank", rel: "noopener" }));
+    $("fiche-source").hidden = !liens.length;
+    $("fiche-source").replaceChildren(liens.length > 1 ? "Sources : " : "Source : ", ...liens.flatMap((lien, n) => (n ? [", ", lien] : [lien])));
+  }
+
+  function ouvrir(texte, { genre = "point", lieu = null, figure = null } = {}) {
+    changer(genre);
+    ecrire(texte);
     $("fiche-figure").replaceChildren(...(figure ? [figure] : []));
     $("fiche-details").open = false;
     entourer(lieu);
@@ -107,5 +121,5 @@ export function creerFiche(feuille, entourer, ensuite) {
   }
 
   $("fiche-fermer").addEventListener("click", quitter);
-  return { ouvrir, fermer, quitter, genre: () => ouverte };
+  return { ouvrir, ecrire, fermer, quitter, genre: () => ouverte };
 }

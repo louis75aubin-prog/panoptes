@@ -347,6 +347,82 @@ main {
 [data-vue="enquetes"] #voir-bateaux {
   display: flex;
 }
+/* --- Les jours : une barre par jour, posées sur la carte. Fond sombre comme elle, pour garder les couleurs des points --- */
+.jours {
+  position: absolute;
+  z-index: 1;
+  bottom: 40px; /* au-dessus des crédits */
+  left: var(--space-4);
+  display: none;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(400px, 100% - 32px);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--mer);
+  box-shadow: var(--ombre);
+}
+[data-vue="bateaux"] .jours {
+  display: flex;
+}
+/* Pendant la fiche d'un incident, les bateaux sont cachés : leurs jours et leurs enquêtes aussi. La place reste, pour que rien ne saute. */
+[data-incident] :is(.jours, .pastille) {
+  visibility: hidden;
+}
+[data-vue="bateaux"]:has(#jours:not([hidden])) .pastille {
+  bottom: 114px;
+}
+.jours .bouton-rond {
+  flex: none;
+}
+.jours fieldset {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-width: 0;
+}
+.jours label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--doigt);
+  color: var(--terre-nom);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+}
+.jours input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.jours i {
+  width: min(100% - 4px, 18px);
+  height: calc(var(--part) * 28px);
+  border-radius: 3px 3px 0 0;
+  background: var(--gris);
+  opacity: 0.45;
+}
+/* Un jour montré prend les couleurs de ses points : la part sans signal en haut, celle avec signal dessous. */
+.jours .montre i {
+  background: linear-gradient(var(--sans-ais) calc(var(--sans) - 1px), transparent 0 var(--sans), var(--navire) 0);
+  opacity: 1;
+}
+.jours label:has(:checked) {
+  color: #ffffff;
+  font-weight: 700;
+}
+.jours label:has(:focus-visible) {
+  border-radius: var(--radius-sm);
+  outline: 3px solid var(--system-blue);
+}
 /* Une enquête a besoin de toute la carte. Elle se ferme par sa croix. */
 body:has(#enquete:not([hidden])) .pastille {
   display: none;
@@ -625,6 +701,11 @@ legend {
 .rang > span:not(.cle) {
   flex: 1;
 }
+/* Le nom d'un menu reste entier : c'est le choix, à droite, qui se raccourcit. */
+.rang:has(select) > span:not(.cle) {
+  flex-shrink: 0;
+  flex-basis: auto;
+}
 label.rang {
   cursor: pointer;
 }
@@ -766,6 +847,18 @@ svg.trait {
 }
 .cle-vide::before {
   background: transparent;
+}
+/* Les mêmes signes que sur la carte : deux rives (detroits.js), un câble coupé (incidents.js). */
+.cle-dessin::before {
+  content: none;
+}
+.cle-dessin svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--avion);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 .cle-croix::before {
   width: 14px;
@@ -1266,9 +1359,26 @@ tbody tr:last-child td {
     bottom: calc(var(--haut, 188px) + 30px); /* au-dessus de la zone à toucher de la poignée, comme les crédits */
     transition: bottom 300ms var(--ease-panneau), opacity var(--duration-fast) linear;
   }
+  .jours {
+    right: var(--space-2);
+    bottom: calc(var(--haut, 188px) + var(--space-2));
+    left: var(--space-2);
+    width: auto;
+    transition: bottom 300ms var(--ease-panneau), opacity var(--duration-fast) linear;
+  }
+  /* La zone à toucher de la poignée s'arrête sous les barres. */
+  [data-vue="bateaux"] .poignee::after {
+    inset: calc(-1 * var(--space-2)) 0 0;
+  }
+  [data-vue="bateaux"]:has(#jours:not([hidden])) .pastille {
+    bottom: calc(var(--haut, 188px) + 80px);
+  }
   /* Le bouton « i » des crédits passe au-dessus de ce qui couvre le bas de la carte. */
   .maplibregl-ctrl-bottom-right {
     bottom: var(--haut, 188px);
+  }
+  [data-vue="bateaux"]:has(#jours:not([hidden])) .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--haut, 188px) + 50px);
   }
   [data-vue="tout"] .maplibregl-ctrl-bottom-right {
     bottom: calc(var(--haut, 188px) + 72px);
@@ -1283,7 +1393,7 @@ tbody tr:last-child td {
     inset: -14px -10px -6px;
   }
   /* Panneau tout en haut : il ne reste qu'une bande de carte, les boutons s'y marchaient dessus. */
-  [data-panneau="haut"] :is(.maplibregl-control-container, .pastille) {
+  [data-panneau="haut"] :is(.maplibregl-control-container, .pastille, .jours) {
     visibility: hidden;
   }
 }
@@ -1332,10 +1442,11 @@ tbody tr:last-child td {
 .frise,
 .demo,
 .pastille,
+.jours,
 .maplibregl-control-container {
   transition: opacity var(--duration-fast) linear;
 }
-.passage-part :is(.panneau, .frise, .demo, .pastille, .maplibregl-control-container, #message) {
+.passage-part :is(.panneau, .frise, .demo, .pastille, .jours, .maplibregl-control-container, #message) {
   opacity: 0;
   pointer-events: none;
 }

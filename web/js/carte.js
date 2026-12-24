@@ -3,13 +3,39 @@
 import { AttributionControl, Map as Carte, NavigationControl } from "../vendor/maplibre-gl/maplibre-gl.mjs";
 import { COUCHES as COUCHES_AILLEURS, couches as couchesDAilleurs, tableauDuTest, texteDuNavire, texteDuTest } from "./ailleurs.js";
 import { chargeur } from "./avions.js";
-import { COUCHES as COUCHES_NAVIRES, couches as couchesDesBateaux, resumer as resumerLesBateaux, texteDuBateau } from "./bateaux.js";
+import { couches as couchesDesBateaux, periode, resumer as resumerLesBateaux, texteDuBateau } from "./bateaux.js";
 import { barresParHeure, caseIci, couches as couchesDuBrouillage, remplirLeMenu, resumer as resumerGps, texteDeLaCase } from "./brouillage.js";
 import { autour, creerDemo, ZOOM_MAX } from "./demo.js";
+import {
+  couches as couchesDesDetroits,
+  COUCHES as COUCHES_DETROITS,
+  dessins as dessinsDesDetroits,
+  lireLesDetroits,
+  pictogramme,
+  remplirLeMenu as remplirLeMenuDesDetroits,
+  SOURCES as SOURCES_DETROITS,
+  texteDuDetroit,
+} from "./detroits.js";
 import { couches as couchesDesEnquetes, creerEnquetes, lier, losange, SOURCES as SOURCES_ENQUETES } from "./enquete.js";
 import { creerFeuille } from "./feuille.js";
 import { creerFiche, SOURCES_CABLES, texteAvion, texteCable, textePanoptes, texteSansDonnees, TYPES_CABLES } from "./fiche.js";
 import { creerFrise, heure } from "./frise.js";
+import {
+  cercle,
+  COUCHE as COUCHE_INCIDENTS,
+  COUCHES as COUCHES_INCIDENTS,
+  couches as couchesDesIncidents,
+  entourerLeLieu,
+  limites as limitesDes,
+  lireLesIncidents,
+  pictogramme as pictogrammeDIncident,
+  poser as poserLesIncidents,
+  rassembles,
+  remplirLeMenu as remplirLeMenuDesIncidents,
+  sources as sourcesDesIncidents,
+  texteDeLIncident,
+} from "./incidents.js";
+import { COUCHE_GRIS, creerJours, jourDuPoint, SOURCE_GRIS } from "./jours.js";
 import { couches as couchesDesOrigines, resumer as resumerOrigines, texteDeLaZone } from "./origine.js";
 import { COUCHE as COUCHE_NON_VUS, creerNonVus, croix, resumer as resumerPositions, SOURCES as SOURCES_NON_VUS, texteNonVu } from "./positions.js";
 import { couches as couchesDuSatellite, lireLeSatellite, sources as sourcesDuSatellite } from "./satellite.js";
@@ -30,7 +56,7 @@ const COUCHES_CABLES = Object.keys(SOURCES_CABLES).flatMap((source) =>
 // Les trois choix de l'accueil. Chacun n'affiche que ses couches ; « Tout voir » suit les interrupteurs.
 const VUES = {
   demo: ["signaux"], // la démo ajoute et retire elle-même le reste
-  bateaux: ["navires_ais", "navires_sans", "gris_mer"],
+  bateaux: ["navires_ais", "navires_sans", "gris_mer", "detroits", "incidents"],
   enquetes: ["signaux", "cadres", "ailleurs"], // on y vient par le bouton posé sur la carte : les cadres verts n'apparaissent que là
   image: ["panoptes_ais", "panoptes_sans"], // ce que SENTINEL-1D a repéré : on y vient par sa fiche dans Orbitarium
   gps: ["brouillage", "gps_gris", "origines"],
@@ -43,6 +69,8 @@ const DEMO_VUE = "panoptes-demo-vue"; // la démo se lance à la première visit
 const ZONE_PAR_DEFAUT = { center: [20, 44], zoom: 2.4 };
 const SANS_MARGE = { top: 0, left: 0, right: 0, bottom: 0 };
 const TERRE_MAX_MS = 2500; // l'image satellite met trop de temps : on montre la carte sans l'attendre
+const SOUS_LES_BOUTONS = { top: 56, left: 24, right: 60, bottom: 24 }; // un lieu cadré ne va ni sous « Espace | Mer », ni sous le zoom
+const DOIGT_PX = 8; // autour d'un rond, pour ne pas devoir viser juste
 const ZOOM_DE_LA_CARTE = 9; // au-delà, le trait de côte simplifié serait faux
 
 // --- Style de la carte ---
@@ -120,6 +148,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
       navires: avecNavires ? geojson("navires", "Navires : Global Fishing Watch (CC BY-NC 4.0)") : VIDE_GEOJSON,
       passages: avecNavires ? geojson("passages") : VIDE_GEOJSON,
       gris_mer: avecNavires ? geojson("gris_mer") : VIDE_GEOJSON,
+      [SOURCE_GRIS]: VIDE_GEOJSON, // rempli par jours.js quand on lit d'autres jours
       panoptes: avecPanoptes
         ? geojson("panoptes", `Contains modified Copernicus Sentinel data ${annee} | AIS : autorité maritime danoise`)
         : VIDE_GEOJSON,
@@ -129,6 +158,8 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
       avions: { type: "geojson", data: VIDE, attribution: "Avions : adsb.lol (ODbL)" },
       ...SOURCES_ENQUETES,
       ...SOURCES_NON_VUS,
+      ...Object.fromEntries(SOURCES_DETROITS.map((nom) => [nom, VIDE_GEOJSON])), // remplies quand leurs comptes sont lus
+      ...sourcesDesIncidents(),
       choisi: VIDE_GEOJSON,
     },
     layers: [
@@ -156,12 +187,12 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
       ...couchesDuBrouillage(couleur),
       { id: "gris", type: "fill", source: "gris", paint: { "fill-color": couleur("gris"), "fill-opacity": 0.2 } },
       { id: "gris-rayures", type: "fill", source: "gris", paint: { "fill-pattern": "hachures-ciel", "fill-opacity": 0.4 } },
-      {
-        id: "gris-mer",
+      ...[["gris-mer", "gris_mer"], [COUCHE_GRIS, SOURCE_GRIS]].map(([id, source]) => ({
+        id,
         type: "fill",
-        source: "gris_mer",
+        source,
         paint: { "fill-pattern": "hachures-mer", "fill-opacity": 0.4 },
-      },
+      })),
       {
         id: "passages",
         type: "line",
@@ -231,6 +262,8 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
         { "text-color": couleur("terre-nom"), "text-halo-color": couleur("terre") },
         { "text-size": selonZoom(2, 10, 6, 14) },
       ),
+      ...couchesDesIncidents(couleur, POLICE),
+      ...couchesDesDetroits(couleur, POLICE), // en dernier : leurs noms passent avant ceux des pays
     ],
   };
 }
@@ -252,7 +285,7 @@ function lePlusProche(carte, pixel, objets) {
 }
 
 /** Le texte de la fiche et la place de l'anneau, du plus précis au plus vague. Rien si l'endroit est vide. */
-function trouverIci(carte, pixel, journee, montre) {
+function trouverIci(carte, pixel, journee, montre, jours) {
   // Les points et les lignes sont fins : on cherche un peu autour. Plus loin quand il n'y a que des bateaux à toucher.
   const marge = montre("avions") ? 6 : 14;
   const zone = [
@@ -271,8 +304,11 @@ function trouverIci(carte, pixel, journee, montre) {
   const loin = chercher(zone, ["ailleurs-navires"]);
   if (loin) return [texteDuNavire(loin.properties, journee.ailleurs.bilan.jour), surLePoint(loin, "navire-ailleurs")];
   if (chercher(pixel, ["ailleurs-fond"])) return ficheDuTest(journee.ailleurs);
-  const navire = lePlusProche(carte, pixel, carte.queryRenderedFeatures(zone, { layers: COUCHES_NAVIRES }));
-  if (navire) return [texteDuBateau(navire.properties), surLePoint(navire)];
+  const navire = lePlusProche(carte, pixel, carte.queryRenderedFeatures(zone, { layers: jours.couches() }));
+  if (navire) {
+    const jour = jourDuPoint(navire.source, journee.jour);
+    return [texteDuBateau(navire.properties, jour), { ...surLePoint(navire, "bateau"), jour }];
+  }
   const cable = chercher(zone, COUCHES_CABLES.map((c) => c.id));
   if (cable) return [texteCable(cable.properties, cable.source), ici];
   const masquee = chercher(pixel, ["masquees"]);
@@ -286,8 +322,9 @@ function trouverIci(carte, pixel, journee, montre) {
   if (fiche && caseGps.reponse === "probable" && montre("brouillage")) return fiche;
   const vide = texteSansDonnees(
     Boolean(chercher(pixel, ["gris"])),
-    Boolean(chercher(pixel, ["gris-mer"])),
+    Boolean(chercher(pixel, ["gris-mer", COUCHE_GRIS])),
     journee.gris.signal_min_minutes,
+    montre("avions") ? undefined : jours.periode(),
   );
   return vide ? [vide, ici] : fiche;
 }
@@ -324,6 +361,8 @@ function appliquer(carte, choix, tranche) {
     const cadre = id === "ailleurs-fond" || id === "ailleurs-bord";
     montrer(id, choix.has("ailleurs") || (tout && !cadre && choix.has("panoptes_ais")));
   }
+  for (const id of COUCHES_DETROITS) montrer(id, choix.has("detroits"));
+  for (const id of COUCHES_INCIDENTS) montrer(id, choix.has("incidents"));
   montrer("signaux", choix.has("signaux"));
   montrer("non-vus", choix.has("non_vus"));
   carte.setFilter("avions", tranche === "toutes" ? null : ["==", ["get", "tranche"], tranche]);
@@ -351,12 +390,14 @@ function prevenir(message) {
 
 const ecrire = (id, texte) => (document.getElementById(id).textContent = lier(texte));
 
+/** La date à côté du titre : « 24 novembre 2026 », ou « du 13 au 24 novembre 2026 » pendant la lecture. */
+const ecrireLeJour = (premier, dernier) => ecrire("jour", periode(premier, dernier, { year: "numeric" }).replace(/^le /, ""));
+
 /** Les phrases du panneau, et ce qu'il faut cacher quand une donnée manque ce jour-là. */
 function remplirLePanneau(journee) {
   const { gps, navires, panoptes, enquetes, positions, ailleurs } = journee;
-  ecrire("phrase-bateaux", resumerLesBateaux(navires, journee.jour));
-  const jour = new Date(`${journee.jour}T12:00:00Z`);
-  ecrire("jour", jour.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }));
+  ecrire("phrase-bateaux", resumerLesBateaux(navires, journee.jour)); // jours.js la réécrit quand on montre d'autres jours
+  ecrireLeJour(journee.jour);
 
   const combien = enquetes?.liste.length ?? 0;
   const silencieux = combien > 1 ? `${combien} navires n'émettaient plus` : "Un navire n'émettait plus";
@@ -394,6 +435,19 @@ async function lireLaDemo() {
   } catch {
     return null; // la démo est un plus : sans elle, la carte s'ouvre directement
   }
+}
+
+/** Les jours de la lecture. S'ils manquent, ou s'ils finissent un autre jour que la carte, il ne reste que celui de la carte. */
+async function lireLesJours({ jour, navires }) {
+  if (!navires) return [];
+  try {
+    const reponse = await fetch("donnees/jours/resume.json");
+    const jours = reponse.ok ? await reponse.json() : [];
+    if (jours.at(-1)?.jour === jour) return jours;
+  } catch {
+    // pas de connexion : la carte s'ouvre sur son jour
+  }
+  return [{ jour, ...navires }];
 }
 
 /** L'adresse retient le choix : « #gps » ouvre le GPS, et une page rechargée ne rejoue pas la démo. */
@@ -510,6 +564,9 @@ async function demarrer() {
   }
   const journee = await reponse.json();
   remplirLePanneau(journee);
+  const lesJours = lireLesJours(journee); // attendus plus bas, quand la carte est là
+  const lesDetroits = lireLesDetroits(journee.jour);
+  const lesIncidents = lireLesIncidents();
 
   const style = styleDeLaCarte(Boolean(journee.navires), Boolean(journee.panoptes), Boolean(journee.gps), Boolean(journee.gps?.origines), Boolean(journee.ailleurs), journee.jour.slice(0, 4), await image);
   const [terre, lacs] = await fonds;
@@ -541,13 +598,19 @@ async function demarrer() {
     if (nom === "hachures") carte.addImage(id, hachures(sens), { pixelRatio: 2 });
     if (nom === "croix") carte.addImage(id, croix(couleur, sens), { pixelRatio: 2 });
     if (nom === "losange") carte.addImage(id, losange(couleur), { pixelRatio: 2 });
+    if (nom === "detroit") carte.addImage(id, pictogramme(couleur), { pixelRatio: 2 });
+    if (nom === "incident") carte.addImage(id, pictogrammeDIncident(couleur), { pixelRatio: 2 });
   });
 
   // --- Cadrer la carte dans la place que le panneau laisse libre ---
   const vue = () => document.body.dataset.vue;
   let cadre = null; // refait le dernier cadrage, tant que la personne n'a pas bougé la carte elle-même
   let place = 0; // la hauteur prise par le panneau, ou par le carton de la démo
-  const enBas = () => place + (place && vue() === "tout" ? document.getElementById("frise").offsetHeight + 8 : 0);
+  const POSEES = { tout: "frise", bateaux: "jours" }; // ce qui est posé sur la carte, juste au-dessus du panneau
+  const enBas = () => {
+    const barre = place && document.getElementById(POSEES[vue()]);
+    return place + (barre ? barre.offsetHeight + 8 : 0);
+  };
   const cadrer = (limites, options = {}) => {
     cadre = (reglages) => cadrer(limites, { ...options, ...reglages });
     const { clientWidth: largeur, clientHeight: hauteur } = carte.getContainer();
@@ -600,17 +663,82 @@ async function demarrer() {
     (lieu) => carte.getSource("choisi").setData(lieu ? { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: lieu } } : VIDE),
     (genre) => {
       if (genre === "navire-ailleurs") fiche.ouvrir(...ficheDuTest(journee.ailleurs)); // d'un navire à la fiche du test
-      if (genre === "ailleurs") cadrerLaVue(vue()); // du test à l'Europe
+      if (genre === "bateau" && detroit) montrerLeDetroit(); // d'un bateau à la fiche de son détroit
+      if (genre === "detroit") detroit = null;
+      if (["ailleurs", "detroit", "incident"].includes(genre)) cadrerLaVue(vue()); // du test, du détroit ou de l'incident, à l'Europe
+    },
+    (genre, avant) => {
+      if (![genre, avant].includes("incident")) return;
+      if (genre !== "incident") entourerLeLieu(carte, null);
+      document.body.toggleAttribute("data-incident", genre === "incident"); // le style range la barre des jours
+      dessiner(); // aucun bateau à côté d'un incident : ils n'ont rien à voir
     },
   );
   await carte.once("load");
   document.getElementById("chargement").hidden = true;
 
+  // --- Les détroits et le canal ---
+  const { detroits, jours: joursDesDetroits } = await lesDetroits;
+  for (const [nom, donnees] of Object.entries(dessinsDesDetroits(detroits))) carte.getSource(nom).setData(donnees);
+  let detroit = null; // celui dont la fiche est ouverte, ou celui du bateau qu'on y a touché
+  const texteIci = () => {
+    const montres = jours.bilan();
+    return texteDuDetroit(detroit, joursDesDetroits, montres.premier, montres.dernier);
+  };
+  const montrerLeDetroit = () => fiche.ouvrir(texteIci(), { genre: "detroit" });
+  function ouvrirUnDetroit(id) {
+    detroit = detroits.find((d) => d.id === id);
+    montrerLeDetroit();
+    cadrer(detroit.limites, { maxZoom: 8, padding: SOUS_LES_BOUTONS });
+  }
+  const dansLeDetroit = ([lon, lat]) => {
+    const [ouest, sud, est, nord] = detroit.limites;
+    return ouest <= lon && lon <= est && sud <= lat && lat <= nord;
+  };
+
+  // --- Les câbles abîmés ---
+  const { incidents, verifie } = await lesIncidents;
+  poserLesIncidents(carte, incidents);
+  function ouvrirUnIncident(id) {
+    const incident = incidents.find((i) => i.id === id);
+    jours.arreter();
+    detroit = null;
+    fiche.ouvrir(texteDeLIncident(incident, verifie), { genre: "incident" });
+    entourerLeLieu(carte, incident);
+    cadrer(limitesDes(cercle(incident.centre, incident.rayon_km)), { maxZoom: 7, padding: SOUS_LES_BOUTONS });
+  }
+  async function toucherUnIncident(touche) {
+    const ici = await rassembles(carte, touche, incidents);
+    if (ici.length === 1) ouvrirUnIncident(ici[0].id);
+    else cadrer(limitesDes(ici.map((i) => i.centre)), { maxZoom: 8, padding: { ...SOUS_LES_BOUTONS, left: 100, right: 100 } }); // plus près, le rond se sépare ; sur les côtés, la place d'une date
+  }
+
+  // --- Les jours des bateaux ---
+  let jourTouche = null; // le jour du point dont la fiche est ouverte
+  const jours = creerJours(carte, await lesJours, {
+    couleur,
+    lire: lireLaCouche,
+    prevenir,
+    quandCaChange(bilan) {
+      if (fiche.genre() === "bateau" && (jourTouche < bilan.premier || jourTouche > bilan.dernier)) {
+        fiche.fermer(); // son point n'est plus là
+        if (detroit) montrerLeDetroit();
+      } else if (fiche.genre() === "detroit") fiche.ecrire(texteIci()); // le compte suit la lecture
+      ecrire("phrase-bateaux", resumerLesBateaux(bilan, bilan.premier, bilan.dernier));
+      ecrire("gris-bateaux", `${Math.round(bilan.part_non_regardee * 100)} % de la mer ${periode(bilan.premier, bilan.dernier)}`);
+      if (vue() === "bateaux") ecrireLeJour(bilan.premier, bilan.dernier);
+    },
+  });
+
   // --- Les trois choix ---
   const formulaire = document.getElementById("filtres");
-  const choix = () => (VUES[vue()] ? new Set(VUES[vue()]) : new FormData(formulaire));
+  const unIncident = () => fiche.genre() === "incident";
+  const choix = () => (unIncident() ? new Set(["incidents"]) : VUES[vue()] ? new Set(VUES[vue()]) : new FormData(formulaire));
   const montre = (nom) => choix().has(nom);
-  const dessiner = () => appliquer(carte, choix(), formulaire.elements.tranche.value);
+  const dessiner = () => {
+    appliquer(carte, choix(), formulaire.elements.tranche.value);
+    jours.appliquer(vue() === "bateaux" && !unIncident()); // les autres vues restent au jour de la carte, celui des enquêtes
+  };
   const enquetes = creerEnquetes(carte, journee.enquetes?.liste ?? [], journee.enquetes?.essais?.designe_un_point, {
     feuille,
     cadrer,
@@ -626,6 +754,7 @@ async function demarrer() {
     tout: [],
   };
   const fermerTout = () => {
+    detroit = null;
     fiche.fermer();
     enquetes.fermer();
   };
@@ -635,7 +764,10 @@ async function demarrer() {
     if (nom === "enquetes" && !journee.enquetes?.liste.length) nom = "bateaux";
     if (demo?.arreter()) feuille.actualiser(); // la place du bas revient au panneau
     fermerTout();
+    jours.arreter();
     document.body.dataset.vue = nom;
+    const montres = nom === "bateaux" && jours.bilan();
+    ecrireLeJour(montres ? montres.premier : journee.jour, montres ? montres.dernier : journee.jour);
     history.replaceState(null, "", `#${nom}`);
     const groupe = nom === "enquetes" ? "bateaux" : nom; // les enquêtes sont un gros plan sur les bateaux
     for (const choisi of document.querySelectorAll("input[name=vue]")) choisi.checked = choisi.value === groupe;
@@ -676,6 +808,7 @@ async function demarrer() {
     });
   const jouerLaDemo = () => {
     fermerTout();
+    jours.arreter();
     document.body.dataset.vue = "demo";
     dessiner();
     carte.setMaxZoom(ZOOM_MAX);
@@ -692,7 +825,7 @@ async function demarrer() {
 
   // --- Les menus : trouver un lieu ou un navire sans souris ---
   const nonVus = journee.positions?.navires ?? [];
-  const menus = { non_vu: creerNonVus(carte, nonVus), lieu_gps: remplirLeMenu(lieuxGps, zonesGps) };
+  const menus = { non_vu: creerNonVus(carte, nonVus), lieu_gps: remplirLeMenu(lieuxGps, zonesGps), detroit: remplirLeMenuDesDetroits(detroits), incident: remplirLeMenuDesIncidents(incidents) };
   const allumer = (nom) => {
     formulaire.elements[nom].checked = true;
     dessiner();
@@ -709,6 +842,8 @@ async function demarrer() {
   }
   const ouvrirParLeMenu = {
     enquete: ouvrirUneEnquete,
+    detroit: ouvrirUnDetroit,
+    incident: ouvrirUnIncident,
     lieu_gps(choisi) {
       const [genre, numero] = choisi.split("-");
       if (genre === "origine") {
@@ -766,14 +901,20 @@ async function demarrer() {
     const [signal, nonVu] = [chercher("signaux"), chercher("non-vus")];
     if (signal) return ouvrirUneEnquete(signal);
     if (nonVu) return montrerUnNonVu(nonVu);
-    const ici = trouverIci(carte, e.point, journee, montre);
-    if (!ici) return fiche.genre() !== "ailleurs" && fiche.quitter(); // une enquête ouverte reste ouverte
+    const rond = [-DOIGT_PX, DOIGT_PX].map((ecart) => [e.point.x + ecart, e.point.y + ecart]);
+    const touche = carte.queryRenderedFeatures(rond, { layers: ["detroits", COUCHE_INCIDENTS] })[0];
+    if (touche?.layer.id === COUCHE_INCIDENTS) return toucherUnIncident(touche);
+    if (touche) return ouvrirUnDetroit(touche.properties.id);
+    const ici = trouverIci(carte, e.point, journee, montre, jours);
+    if (!ici) return !["ailleurs", "detroit", "incident"].includes(fiche.genre()) && fiche.quitter(); // une enquête ouverte reste ouverte
     enquetes.fermer();
+    if (detroit && !(ici[1].genre === "bateau" && dansLeDetroit(ici[1].lieu))) detroit = null;
+    jourTouche = ici[1].jour;
     fiche.ouvrir(...ici);
   });
   carte.on("mousemove", (e) => {
     const survol = carte.queryRenderedFeatures(e.point, {
-      layers: ["signaux", "non-vus", "avions", "ailleurs-navires", ...COUCHES_PANOPTES, ...COUCHES_NAVIRES, ...COUCHES_CABLES.map((c) => c.id)],
+      layers: ["signaux", "non-vus", "detroits", COUCHE_INCIDENTS, "avions", "ailleurs-navires", ...COUCHES_PANOPTES, ...jours.couches(), ...COUCHES_CABLES.map((c) => c.id)],
     });
     carte.getCanvas().style.cursor = survol.length && vue() !== "demo" ? "pointer" : "";
   });
@@ -788,6 +929,7 @@ async function demarrer() {
   passage.brancher({
     viser(ou, duration) {
       demo?.arreter();
+      jours.arreter();
       cadre = null;
       carte.stop();
       return new Promise((suite) => {

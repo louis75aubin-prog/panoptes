@@ -1,0 +1,202 @@
+# Les câbles abîmés en mer Baltique depuis 2023, pour la vue « Bateaux ». Lu par panoptes.incidents.
+#
+# Règles de cette liste :
+# - deux sources au moins, lues, et de deux éditeurs différents : tribunal, police, ministère, opérateur, radio-télé publique, agence ;
+# - aucun nom de personne, d'entreprise ni de navire. Une décision de justice est rapportée avec sa date, sans rien y ajouter ;
+# - « je n'ai pas trouvé » quand je n'ai pas trouvé : ça ne veut pas dire que l'enquête est finie ;
+# - aucun lien avec un bateau de la carte. Les détections datent de novembre 2026, le dernier incident de janvier 2026.
+#
+# jour : pour ranger la liste. C'est la date des dégâts, ou celle du signalement quand personne n'a dit la date (voir « quand »).
+# centre et rayon_km : mon estimation. Les positions exactes ne sont pas publiées. Je pars des mots des sources
+# (« 50 km à l'ouest d'Hiiumaa ») et du tracé du câble déjà sur la carte, puis je prends un cercle large.
+#
+# Laissé de côté, faute de deux sources lues : l'arrêt d'un câble Suède–Estonie le 30 décembre 2025.
+
+verifie = 2026-12-24 # le jour où j'ai relu toutes les sources
+
+[[incidents]]
+id = "2023-10-estonie-suede"
+nom = "Câble Estonie–Suède"
+jour = 2023-10-07
+quand = "7 octobre 2023"
+court = "7 oct. 2023"
+lieu = "Ouest de l'Estonie"
+centre = [21.2, 58.9]
+rayon_km = 25
+indice = "Une source le place à environ 50 km à l'ouest de l'île d'Hiiumaa."
+fait = "Ce câble télécom a été coupé en partie. Le trafic a vite repris."
+etat = "Résultat inconnu"
+enquete = "La Suède a parlé d'une force extérieure. L'Estonie l'a ajouté à son enquête sur le câble voisin, et je n'ai pas trouvé de résultat publié."
+sources = [
+  { nom = "ERR, 19 octobre 2023", url = "https://news.err.ee/1609137785/sabotage-investigated-as-one-possible-estonia-sweden-cable-breakage-cause" },
+  { nom = "ERR, 23 octobre 2023", url = "https://news.err.ee/1609142222/cable-between-estonia-sweden-damaged-by-external-force-or-tampering" },
+  { nom = "Reuters, 19 octobre 2023", url = "https://cyprus-mail.com/2023/10/19/estonia-to-probe-sweden-cable-damage-as-part-of-baltic-sea-incident-investigation/" },
+]
+
+[[incidents]]
+id = "2023-10-finlande-estonie"
+nom = "Câble et gazoduc Finlande–Estonie"
+jour = 2023-10-08
+quand = "8 octobre 2023"
+court = "8 oct. 2023"
+lieu = "Golfe de Finlande"
+centre = [24.35, 59.7]
+rayon_km = 30
+indice = "Le gazoduc va d'Inkoo à Paldiski. Le câble passe un peu plus à l'est."
+fait = "Un câble télécom et un gazoduc ont été abîmés."
+etat = "Poursuite abandonnée"
+enquete = "La police finlandaise pense qu'une ancre a touché le gazoduc. À Hong Kong, l'accusation principale a été abandonnée le 18 novembre 2026. Je n'ai pas trouvé de résultat final en Finlande ni en Estonie."
+sources = [
+  { nom = "police finlandaise, 2023", url = "https://poliisi.fi/en/-/national-bureau-of-investigation-has-clarified-technically-the-cause-of-gas-pipeline-damage" },
+  { nom = "ERR, 2023", url = "https://news.err.ee/1609138901/prosecutor-evidence-suggests-communication-cable-damage-is-man-made" },
+  { nom = "Reuters, 2026", url = "https://www.bairdmaritime.com/security/incidents/piracy/hong-kong-drops-case-against-captain-accused-of-severing-baltic-sea-gas-pipeline" },
+]
+
+[[incidents]]
+id = "2023-10-russie"
+nom = "Câble russe vers Kaliningrad"
+jour = 2023-10-12
+quand = "Signalé le 12 octobre 2023"
+court = "oct. 2023"
+lieu = "Golfe de Finlande"
+centre = [23.8, 59.64]
+rayon_km = 50
+indice = "Les sources disent seulement : dans la zone économique de la Finlande."
+fait = "L'opérateur russe a signalé à la Finlande une panne sur ce câble télécom. La réparation a commencé le 6 novembre."
+etat = "Résultat inconnu"
+enquete = "La Finlande a fait attendre la réparation à cause d'une enquête en cours. Je n'ai pas trouvé de cause publiée."
+sources = [
+  { nom = "gouvernement finlandais, 2023", url = "https://valtioneuvosto.fi/en/-/1410877/russia-starts-repairs-of-its-baltika-data-cable-in-the-gulf-of-finland" },
+  { nom = "The Moscow Times, 2023", url = "https://www.themoscowtimes.com/2023/11/06/russian-subsea-telecoms-cable-damaged-in-baltic-sea-a83013" },
+]
+
+[[incidents]]
+id = "2024-11-lituanie-suede"
+nom = "Câble Lituanie–Suède"
+jour = 2024-11-17
+quand = "17 novembre 2024"
+court = "17 nov. 2024"
+lieu = "Est de Gotland"
+centre = [19.6, 56.85]
+rayon_km = 45
+indice = "Les sources disent : dans la zone économique de la Suède. Le câble arrive à l'est de l'île de Gotland."
+fait = "Ce câble télécom a été coupé, un jour avant le câble Finlande–Allemagne."
+etat = "En cours en Suède"
+enquete = "En avril 2025, les enquêteurs suédois des accidents n'ont pas pu dire si c'était voulu. En avril 2026, la Lituanie a arrêté son enquête, car les dégâts sont en zone suédoise. Celles de Suède et de Finlande continuaient."
+sources = [
+  { nom = "LRT, 2026", url = "https://www.lrt.lt/en/news-in-english/19/2887106/lithuania-drops-probe-into-damaged-baltic-sea-cables" },
+  { nom = "Reuters, 2026", url = "https://www.bairdmaritime.com/marine-projects/marine-infrastructure/factbox-suspected-underwater-cable-sabotage-in-the-baltic-sea" },
+  { nom = "Reuters, 2025", url = "https://www.bairdmaritime.com/security/incidents/swedish-probe-inconclusive-on-evidence-of-deliberate-cable-damage-by-chinese-ship" },
+]
+
+[[incidents]]
+id = "2024-11-finlande-allemagne"
+nom = "Câble Finlande–Allemagne"
+jour = 2024-11-18
+quand = "18 novembre 2024"
+court = "18 nov. 2024"
+lieu = "Est d'Öland"
+centre = [17.7, 56.1]
+rayon_km = 40
+indice = "L'opérateur le place à l'est de la pointe sud de l'île d'Öland, à environ 700 km d'Helsinki."
+fait = "Ce câble télécom a été coupé. L'opérateur a envoyé un navire le réparer."
+etat = "En cours en Suède"
+enquete = "En avril 2025, les enquêteurs suédois des accidents n'ont pas pu dire si c'était voulu. En avril 2026, les enquêtes de Suède et de Finlande continuaient."
+sources = [
+  { nom = "l'opérateur Cinia, 2024", url = "https://www.cinia.fi/en/news/a-fault-in-the-cinia-c-lion1-submarine-cable-between-finland-and-germany" },
+  { nom = "SVT, 2025", url = "https://www.svt.se/nyheter/inrikes/inga-bevis-for-avsiktligt-kabelbrott-i-ostersjon" },
+  { nom = "LRT, 2026", url = "https://www.lrt.lt/en/news-in-english/19/2887106/lithuania-drops-probe-into-damaged-baltic-sea-cables" },
+]
+
+[[incidents]]
+id = "2024-12-finlande-estonie"
+nom = "Cinq câbles, golfe de Finlande"
+jour = 2024-12-25
+quand = "25 décembre 2024"
+court = "25 déc. 2024"
+lieu = "Golfe de Finlande"
+centre = [25.0, 59.82]
+rayon_km = 50
+indice = "La justice dit : dans la zone économique de la Finlande. Plusieurs câbles, donc plusieurs endroits."
+fait = "Un câble électrique et quatre câbles télécoms ont été abîmés."
+etat = "En justice"
+enquete = "Un premier tribunal s'est dit incompétent. Le 27 août 2026, la cour d'appel d'Helsinki a décidé que la Finlande pouvait juger l'affaire. La défense a fait une demande à la Cour suprême, et je n'ai pas trouvé sa réponse. Personne n'a été condamné."
+sources = [
+  { nom = "cour d'appel d'Helsinki, 2026", url = "https://www.tuomioistuimet.fi/ajankohtaista/tiedotteet/tiedote-hovioikeuden-paatoksesta-ns-eagle-s-aluksen-asiassa-r-16-2025-2572/" },
+  { nom = "Yle, 2026", url = "https://yle.fi/a/74-20253528" },
+  { nom = "Yle, 2025", url = "https://yle.fi/a/74-20142533" },
+]
+
+[[incidents]]
+id = "2024-12-russie"
+nom = "Câbles russes vers Kaliningrad"
+jour = 2024-12-26
+quand = "Signalé fin décembre 2024"
+court = "fin déc. 2024"
+lieu = "Golfe de Finlande"
+centre = [25.45, 59.845]
+rayon_km = 40
+indice = "Au moment de la réparation, le garde-côte finlandais était au sud-est d'Helsinki."
+fait = "La Finlande a appris que deux câbles télécoms russes étaient abîmés. La réparation de l'un d'eux a commencé le 8 février 2025."
+etat = "Résultat inconnu"
+enquete = "L'opérateur russe a parlé d'un choc extérieur, sans donner de date. La Finlande n'a pas dit si c'était lié aux dégâts du 25 décembre. Je n'ai pas trouvé de résultat publié."
+sources = [
+  { nom = "Yle, 2025", url = "https://yle.fi/a/74-20142533" },
+  { nom = "ERR, 2025", url = "https://news.err.ee/1609599686/russian-undersea-cable-damaged-in-finnish-exclusive-economic-zone" },
+]
+
+[[incidents]]
+id = "2025-01-lettonie-suede"
+nom = "Câbles entre Gotland et la Lettonie"
+jour = 2025-01-26
+quand = "26 janvier 2025"
+court = "26 janv. 2025"
+lieu = "Est de Gotland"
+centre = [19.65, 57.74]
+rayon_km = 30
+indice = "L'opérateur le place entre Gotland et Ventspils. Les deux câbles se croisent là."
+fait = "Le câble télécom Lettonie–Suède a été abîmé. Le câble Finlande–Allemagne aussi, sans doute le même jour : on l'a su en février."
+etat = "Classée : accident"
+enquete = "Pour le câble letton, le parquet suédois a conclu à un accident le 13 octobre 2025, avec notamment du mauvais temps et du matériel en panne. La Lettonie a sa propre enquête. Pour l'autre câble, je n'ai pas trouvé de résultat publié."
+sources = [
+  { nom = "parquet suédois, 2025", url = "https://via.tt.se/pressmeddelande/4098692/forundersokning-om-grovt-sabotage-av-kommunikationskabel-laggs-ned?publisherId=3235540&lang=sv" },
+  { nom = "l'opérateur Cinia, 2025", url = "https://www.cinia.fi/en/news/disturbance-in-cinias-c-lion1-submarine-cable-has-been-repaired" },
+  { nom = "Reuters, 2025", url = "https://gcaptain.com/finland-sweden-investigate-new-cable-incident-baltic-sea" },
+]
+
+[[incidents]]
+id = "2025-12-finlande-estonie"
+nom = "Deux câbles, golfe de Finlande"
+jour = 2025-12-31
+quand = "31 décembre 2025"
+court = "31 déc. 2025"
+lieu = "Golfe de Finlande"
+centre = [24.8, 59.7]
+rayon_km = 30
+indice = "La police le place dans la zone économique de l'Estonie, sur un câble Helsinki–Tallinn."
+fait = "Deux câbles télécoms ont été abîmés."
+etat = "Jugement non définitif"
+enquete = "Le 5 novembre 2026, le tribunal d'Helsinki a condamné deux marins. Ils nient, et le jugement n'est pas définitif. Je n'ai pas trouvé de décision en appel."
+sources = [
+  { nom = "tribunal d'Helsinki, 2026", url = "https://www.tuomioistuimet.fi/ajankohtaista/tiedotteet/karajaoikeus-on-antanut-tuomion-ns-fitburg-asiassa/" },
+  { nom = "Yle, 2026", url = "https://yle.fi/a/74-20255306" },
+  { nom = "Yle, 2025", url = "https://yle.fi/a/74-20202087" },
+]
+
+[[incidents]]
+id = "2026-01-lituanie-lettonie"
+nom = "Câble Lituanie–Lettonie"
+jour = 2026-01-02
+quand = "2 janvier 2026"
+court = "2 janv. 2026"
+lieu = "Près de Liepāja"
+centre = [20.75, 56.5]
+rayon_km = 20
+indice = "Les sources disent : dans les eaux de la Lettonie, près du port de Liepāja."
+fait = "Ce câble télécom a été abîmé. Les utilisateurs lettons n'ont pas été gênés."
+etat = "Résultat inconnu"
+enquete = "En janvier 2026, la police lettone a inspecté un navire et n'a rien trouvé qui le relie aux dégâts. Son enquête continuait, et je n'ai pas trouvé la suite."
+sources = [
+  { nom = "The Baltic Times, 2026", url = "https://www.baltictimes.com/police_information_does_not_link_ship_in_liepaja_port_to_damage_of_fiber_optic_cable/" },
+  { nom = "Reuters, 2026", url = "https://gcaptain.com/latvia-police-board-vessel-after-baltic-sea-telecom-cable-breach/" },
+]

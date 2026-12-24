@@ -4,7 +4,7 @@
 const MEMOIRE = "panoptes-1";
 const PAGES = [
   "./", "sources.html", "style.css", "passage.css", "icone.svg",
-  "js/ailleurs.js", "js/avions.js", "js/bateaux.js", "js/brouillage.js", "js/carte.js", "js/demo.js", "js/enquete.js", "js/feuille.js", "js/fiche.js", "js/frise.js",
+  "js/ailleurs.js", "js/avions.js", "js/bateaux.js", "js/brouillage.js", "js/carte.js", "js/demo.js", "js/detroits.js", "js/enquete.js", "js/feuille.js", "js/fiche.js", "js/frise.js", "js/incidents.js", "js/jours.js",
   "js/origine.js", "js/passage.js", "js/positions.js", "js/satellite.js", "js/sources.js",
   "vendor/maplibre-gl/maplibre-gl.css", "vendor/maplibre-gl/maplibre-gl.mjs", "vendor/maplibre-gl/maplibre-gl-worker.mjs",
 ];
@@ -12,7 +12,7 @@ const PAGES = [
 const DONNEES = [
   "journee.json", "demo.json", "demo_radar.jpg", "fond/terre.geojson", "fond/lacs.geojson", "fond/frontieres.geojson", "fond/noms.geojson",
   "fond/zone.geojson", "fond/satellite/niveaux.json", "gris_ciel.geojson", "gris_mer.geojson", "gps_brouillage.geojson", "gps_gris.geojson", "gps_origines.geojson",
-  "cables_eaux_masquees.geojson", "cables_emodnet.geojson", "cables_openstreetmap.geojson", "navires.geojson", "passages.geojson",
+  "cables_eaux_masquees.geojson", "cables_emodnet.geojson", "cables_openstreetmap.geojson", "navires.geojson", "passages.geojson", "jours/resume.json", "detroits.json", "incidents.json",
   "panoptes.geojson", "panoptes_bord.geojson", "ailleurs.geojson", "ailleurs_bord.geojson",
 ].map((nom) => `donnees/${nom}`);
 // L'image satellite : la Terre entière d'avance (2 Mo), et les détails quand on s'approche. Elle date de 2004 et ne change

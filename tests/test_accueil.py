@@ -49,11 +49,11 @@ def test_les_anciens_liens_marchent_toujours():
 def test_la_phrase_du_haut_lit_ses_nombres_dans_les_donnees():
     phrase, vide = node("""
         import { resumer } from "./web/js/bateaux.js";
-        console.log(JSON.stringify([resumer({ avec_ais: 30, sans_ais: 12 }, "2026-12-01"), resumer(null, "2026-12-01")]));
+        console.log(JSON.stringify([resumer({ avec_ais: 30, sans_ais: 12 }, "2026-12-02"), resumer(null, "2026-12-02")]));
     """)
-    assert phrase == "42 bateaux vus depuis l'espace le 1 décembre. 12 ne sont reliés à aucun signal."
-    assert vide.startswith("Pas de bateaux")
-    assert not re.search(r"7.?109|2.?209|\b15 enquêtes", ACCUEIL + CARTE + BATEAUX)  # aucun nombre du jour écrit à la main
+    assert phrase == "42 détections depuis l'espace le 2 décembre. 12 ne sont reliées à aucun signal."
+    assert vide.startswith("Pas de détections")
+    assert not re.search(r"7.?109|2.?209|75.?575|\b15 enquêtes|\b12 jours", ACCUEIL + CARTE + BATEAUX)  # aucun nombre du jour écrit à la main
 
 
 @avec_node
@@ -199,7 +199,7 @@ def test_chaque_fiche_a_une_seule_phrase_et_n_accuse_personne():
         const n = { minute: 600, longueur_m: 91, type: "cargo" };
         console.log(JSON.stringify([
           texteAvion({ methode: "adsb", vitesse: 800, altitude: 10000, tranche: "haute" }), texteAvion({ methode: "mlat", tranche: "sol" }),
-          texteDuBateau({ ...n, ais: true }), texteDuBateau({ ...n, ais: false, type: "inconnu" }),
+          texteDuBateau({ ...n, ais: true }, "2026-11-16"), texteDuBateau({ ...n, ais: false, type: "inconnu" }, "2026-11-16"),
           textePanoptes({ ...n, ais: true }), textePanoptes({ minute: 600 }), textePanoptes({ minute: 600, gfw_ais: true }),
           texteCable({ type: "telecom", etat: "inconnu", longueur_km: 12.4 }, "emodnet"), texteSansDonnees(true, false, 10), texteSansDonnees(false, false, 10),
         ]));
@@ -211,5 +211,5 @@ def test_chaque_fiche_a_une_seule_phrase_et_n_accuse_personne():
         assert not re.search("illégal|suspect|espion", texte)
     assert fiches[1][3] == "Au sol." and fiches[5][0] == "Non identifié"
     assert "« Sans signal » ne veut pas dire suspect" in fiches[3][3] and "suspect" not in fiches[2][3]
-    assert fiches[2][4] == [["Type", "Cargo"], ["Longueur", "91 m"], ["Heure", "10 h 00 UTC"]] and fiches[3][4][0] == ["Type", "Inconnu"]
+    assert fiches[2][4] == [["Type", "Cargo"], ["Longueur", "91 m"], ["16 novembre", "10 h 00 UTC"]] and fiches[3][4][0] == ["Type", "Inconnu"]
     assert "ne veut pas dire qu'il ne se passe rien" in fiches[-1][3]
