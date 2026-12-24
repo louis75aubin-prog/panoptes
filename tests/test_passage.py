@@ -52,7 +52,8 @@ def test_la_memoire_connait_tous_les_fichiers_du_site():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node absent")
-def test_la_carte_s_ouvre_sans_connexion():
+@pytest.mark.parametrize("message", ["preparer", "terre"])  # le premier vient d'Orbitarium, le second de la carte
+def test_la_carte_s_ouvre_sans_connexion(message):
     """Fait tourner sw.js avec une fausse mémoire : on prépare, on coupe le réseau, puis on demande les fichiers comme la page."""
     script = """
       import { readFileSync } from "node:fs";
@@ -61,11 +62,21 @@ def test_la_carte_s_ouvre_sans_connexion():
       const memoire = { match: async (r) => garde.get(cle(r))?.clone(), put: async (r, reponse) => void garde.set(cle(r), reponse) };
       globalThis.caches = { open: async () => memoire, keys: async () => [] };
       globalThis.self = { addEventListener: (nom, f) => (ecoute[nom] = f), skipWaiting() {}, clients: { claim() {} }, registration: { scope: ICI } };
-      let reseau = true;
-      globalThis.fetch = async (r) => { if (!reseau) throw new Error("pas de réseau"); return new Response(cle(r)); };
+      let reseau = true, enCours = 0, ensemble = 0;
+      globalThis.fetch = async (r) => {
+        if (!reseau) throw new Error("pas de réseau");
+        if (cle(r).endsWith(".webp")) ensemble = Math.max(ensemble, ++enCours);
+        await new Promise((suite) => setTimeout(suite, 1));
+        if (cle(r).endsWith(".webp")) enCours--;
+        return new Response(cle(r));
+      };
       (0, eval)(readFileSync("web/sw.js", "utf-8"));
-      let attente; ecoute.install({ waitUntil: (p) => (attente = p) }); await attente;
-      const terre = [...garde.keys()].filter((nom) => nom.endsWith(".webp"));
+      let attente; const waitUntil = (p) => (attente = p);
+      const images = () => [...garde.keys()].filter((nom) => nom.endsWith(".webp"));
+      ecoute.install({ waitUntil }); await attente;
+      const avant = images(), pret = garde.has(ICI + "prepare-le");
+      ecoute.message({ data: MESSAGE, waitUntil }); await attente;
+      const terre = images();
       const demander = (nom, mode = "cors") => new Promise((suite) => {
         ecoute.fetch({ request: { method: "GET", mode, url: ICI + nom }, respondWith: (p) => suite(p.then((r) => r.text(), () => "rien")) });
       });
@@ -78,14 +89,16 @@ def test_la_carte_s_ouvre_sans_connexion():
           await demander("", "navigate"), await demander("inconnue", "navigate"), await demander("inconnu.js"),
           await demander("donnees/fond/satellite/3/4/2.webp"), (await demander("donnees/fond/satellite/6/33/19.webp")) === detail];
       }
-      console.log(JSON.stringify({ ...sorties, terre }));
-    """
+      console.log(JSON.stringify({ ...sorties, terre, avant, pret, ensemble }));
+    """.replace("MESSAGE", json.dumps(message))
     sortie = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True, cwd=config.RACINE)
     ici = "http://essai/panoptes/"
     attendu = [f"{ici}vendor/maplibre-gl/maplibre-gl-worker.mjs", f"{ici}donnees/fond/terre.geojson", ici, ici, "rien", f"{ici}donnees/fond/satellite/3/4/2.webp", True]
     resultat = json.loads(sortie.stdout)
     terre = {f"{ici}donnees/fond/satellite/{z}/{x}/{y}.webp" for z, x, y in satellite.toutes_les_tuiles(satellite.lire_les_niveaux()[:1])}
     assert set(resultat.pop("terre")) == terre  # la Terre entière est gardée d'avance
+    # Mais après les pages et doucement : la première version faisait attendre l'ouverture de la carte.
+    assert (resultat.pop("avant"), resultat.pop("pret"), resultat.pop("ensemble")) == ([], True, 4)
     assert resultat == {"false": attendu, "true": attendu}  # mémoire fraîche, puis vieille
 
 

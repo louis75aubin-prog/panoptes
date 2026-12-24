@@ -29,14 +29,18 @@ async function estFrais(memoire) {
   return Boolean(date) && Date.now() - Number(await date.text()) < FRAIS_MS;
 }
 
-async function garderLaTerre(memoire) {
-  await Promise.all(
-    TERRE.map(async (nom) => {
-      if (await memoire.match(nom)) return;
+/** La Terre passe après les pages, quatre morceaux à la fois : un décor ne doit pas faire attendre la carte. */
+async function garderLaTerre() {
+  const memoire = await caches.open(MEMOIRE);
+  const reste = TERRE.values();
+  const suivre = async () => {
+    for (const nom of reste) {
+      if (await memoire.match(nom)) continue;
       const reponse = await fetch(nom);
       if (reponse.ok) await memoire.put(nom, reponse);
-    }),
-  );
+    }
+  };
+  await Promise.all([suivre(), suivre(), suivre(), suivre()]);
 }
 
 async function preparer() {
@@ -48,7 +52,6 @@ async function preparer() {
   const manque = pages.find(([, reponse]) => !reponse.ok);
   if (manque) throw new Error(`${manque[0]} : ${manque[1].status}`);
   await Promise.all([...pages, ...donnees].filter(([, reponse]) => reponse.ok).map(([nom, reponse]) => memoire.put(nom, reponse)));
-  await garderLaTerre(memoire).catch(() => {}); // un décor : s'il en manque un morceau, la carte marche, et on réessaiera
   await dater(memoire);
 }
 
@@ -62,7 +65,9 @@ self.addEventListener("activate", (e) =>
   ),
 );
 self.addEventListener("message", (e) => {
-  if (e.data === "preparer") e.waitUntil(preparer().catch(() => {}));
+  // « preparer » vient d'Orbitarium, « terre » de la carte une fois affichée. S'il manque un morceau, on réessaiera.
+  if (e.data === "preparer") e.waitUntil(preparer().then(garderLaTerre).catch(() => {}));
+  if (e.data === "terre") e.waitUntil(garderLaTerre().catch(() => {}));
 });
 
 /** Ce qui vient d'être vérifié sort de la mémoire. Sinon le réseau d'abord, et la mémoire s'il ne répond pas. */

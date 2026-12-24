@@ -464,6 +464,12 @@ function replierLesCredits() {
   new MutationObserver(replier).observe(credits, { attributeFilter: ["class"] });
 }
 
+/** Tout est affiché : sw.js peut garder la Terre entière, pour la prochaine fois et sans connexion. */
+async function garderLaTerre() {
+  const inscription = await navigator.serviceWorker?.ready; // attend que la mémoire du site soit prête
+  inscription?.active?.postMessage("terre");
+}
+
 async function demarrer() {
   const { passage } = globalThis;
   const arrive = passage.arrivee && !passage.arrivee.sansZoom; // on vient d'Orbitarium : même cadrage que lui
@@ -497,7 +503,8 @@ async function demarrer() {
   if (arrive) carte.jumpTo(versLeCadre(carte, passage.cadre()));
   quandLaTerreEstDessinee(carte)
     .then(passage.montrer)
-    .then(() => remplirLeReste(carte)); // après le fondu, pour ne pas le faire saccader
+    .then(() => remplirLeReste(carte)) // après le fondu, pour ne pas le faire saccader
+    .then(() => carte.once("idle", garderLaTerre));
   carte.touchZoomRotate.disableRotation();
   carte.addControl(new NavigationControl({ showCompass: false }), "top-right");
   carte.addControl(new AttributionControl(), "bottom-right");
