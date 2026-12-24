@@ -608,8 +608,8 @@ La démo raconte un des 702 tests de la vérification : un cargo de 120 m, le 29
 .venv/bin/python -m panoptes.serveur
 ```
 
-Puis ouvrir http://localhost:8471 dans le navigateur. L'adresse retient le choix : `#disparus`, `#gps` ou `#tout`. Sans choix,
-la démo se lance.
+Puis ouvrir http://localhost:8471 dans le navigateur. L'adresse retient le choix : `#disparus`, `#gps`, `#tout`, ou `#image` pour
+les images du satellite SENTINEL-1D. Sans choix, la démo se lance à la première visite seulement ; « Revoir la démo » la relance.
 
 - `carte_exporter` prépare les fichiers du navigateur dans `data/web/` : un fichier d'avions par heure,
   les câbles, le fond de carte et les zones grises.
@@ -617,6 +617,12 @@ la démo se lance.
   Pas de données ne veut pas dire qu'il ne se passe rien.
 - La page est dans `web/` : `carte.js` dessine le globe, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
   téléphone, `fiche.js` écrit la fiche d'un point, `frise.js` gère l'heure, `avions.js` relit les avions.
+- En haut, « Espace | Mer » passe à [Orbitarium](https://github.com/louis75aubin-prog/orbitarium). Les deux sites forment une seule
+  appli, avec une seule icône. `web/js/passage.js` et `web/passage.css` sont **les mêmes fichiers dans les deux dépôts** : une
+  modification se recopie là-bas, et `tests/test_passage.py` échoue si on l'oublie. Pour essayer les deux ensemble, voir
+  [louis75aubin-prog.github.io](https://github.com/louis75aubin-prog/louis75aubin-prog.github.io).
+- `web/sw.js` garde la carte en mémoire : elle s'ouvre vite, et sans connexion après une première visite, sauf les avions.
+  La page lit elle-même les fichiers de la carte, car sur iPhone MapLibre ne passerait pas par cette mémoire.
 - Le globe utilise [MapLibre GL JS](https://maplibre.org/) (BSD-3-Clause), copié dans `web/vendor/`.
 - Le design suit les [règles d'Apple](https://developer.apple.com/design/human-interface-guidelines) :
   police du système, mode clair ou sombre selon l'ordinateur. Tout est dans `web/style.css`.

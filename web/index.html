@@ -12,11 +12,22 @@
     <title>Panoptès</title>
     <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="passage.css" />
     <link rel="icon" href="icone.svg" type="image/svg+xml" />
+    <!-- Une seule appli avec Orbitarium : même nom et même icône sur l'écran d'accueil. -->
+    <link rel="manifest" href="../orbitarium/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../orbitarium/images/icone-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Orbitarium" />
+    <meta name="theme-color" content="#000000" />
+    <!-- évite un éclair blanc avant style.css, qui prend ensuite le relais -->
+    <meta name="color-scheme" content="dark" />
     <script type="module" src="js/carte.js"></script>
   </head>
-  <!-- data-vue dit ce qui est à l'écran : demo, disparus, gps ou tout. -->
+  <!-- data-vue dit ce qui est à l'écran : demo, disparus, gps, tout, ou image quand on vient de la fiche du satellite. -->
   <body class="page-carte" data-vue="demo">
+    <!-- Tout de suite : il affiche l'image du globe qu'on vient de quitter. -->
+    <script src="js/passage.js" data-ici="mer"></script>
     <main>
       <div id="carte" role="region" aria-label="Globe"></div>
       <p id="chargement">Chargement de la carte</p>
@@ -71,7 +82,37 @@
               <p>Un losange jaune marque le dernier signal reçu. Touche-le pour chercher où le navire a pu aller.</p>
               <p>Un signal coupé n'a rien de suspect : beaucoup de navires sont juste trop loin des antennes.</p>
               <p>Les cadres verts sont mes images radar. Ailleurs, je n'ai pas regardé : ça ne veut pas dire qu'il ne se passe rien.</p>
+              <p data-si="panoptes"><a href="#image">Voir ce que le satellite a repéré</a></p>
               <p id="essais-disparus"></p>
+            </details>
+          </section>
+
+          <section class="vue" data-pour="image">
+            <p id="phrase-image"></p>
+            <div class="liste">
+              <div class="rang">
+                <span class="cle cle-navire cle-panoptes"></span>
+                <span>Confirmés par l'AIS</span>
+                <b id="image-confirmes"></b>
+              </div>
+              <div class="rang">
+                <span class="cle cle-navire cle-panoptes cle-vide"></span>
+                <span>Non identifiés</span>
+                <b id="image-inconnus"></b>
+              </div>
+            </div>
+            <div class="liste lien">
+              <!-- 66315 : le numéro de SENTINEL-1D dans le catalogue des satellites. -->
+              <a class="rang" href="../orbitarium/#sat=66315" data-passage="espace">
+                Voir ce satellite en direct
+                <svg class="trait" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" /></svg>
+              </a>
+            </div>
+            <details>
+              <summary>En savoir plus</summary>
+              <p>Un « non identifié » peut être un petit bateau, ou une fausse alerte.</p>
+              <p>Les deux images se recouvrent un peu : un navire resté là toute la journée peut y être deux fois.</p>
+              <p>Hors des cadres verts, je n'ai pas regardé : ça ne veut pas dire qu'il ne se passe rien.</p>
             </details>
           </section>
 

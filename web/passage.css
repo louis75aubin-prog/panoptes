@@ -1,0 +1,156 @@
+/* Le sélecteur « Espace | Mer » et l'image qui fait le lien entre les deux globes.
+   Ce fichier est le même dans les dépôts orbitarium et panoptes. Change les deux à la fois : un test le vérifie. */
+.passage {
+  --p-fond: #e3e3e8;
+  --p-pouce: #ffffff;
+  --p-texte: #000000;
+  --p-bleu: #0a62c9;
+  position: fixed;
+  z-index: 100;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  display: grid;
+  grid-template-columns: 80px 80px;
+  height: 36px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--p-fond);
+  color: var(--p-texte);
+  font: 500 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  transform: translateX(-50%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Le fond clair qui glisse sous le mot choisi. */
+.passage::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: 80px;
+  border-radius: 8px;
+  background: var(--p-pouce);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+  transition: transform 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.passage[data-ici="mer"]::before {
+  transform: translateX(80px);
+}
+.passage a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+/* 44 px à toucher, même si le dessin est plus fin. */
+.passage a::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.passage a[aria-current] {
+  font-weight: 600;
+}
+.passage a:focus-visible {
+  outline: 3px solid var(--p-bleu);
+  outline-offset: 2px;
+}
+.passage-avis {
+  position: fixed;
+  z-index: 100;
+  top: calc(52px + env(safe-area-inset-top));
+  left: 50%;
+  width: max-content;
+  max-width: min(320px, 100vw - 32px);
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #000000;
+  font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  text-align: center;
+  transform: translateX(-50%);
+}
+/* La dernière image du globe qu'on quitte. Elle cache l'autre site pendant qu'il s'ouvre, puis s'efface. */
+.passage-image {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  overflow: hidden;
+  background: #05070c;
+  transition: opacity 160ms linear;
+}
+.passage-image img {
+  position: absolute;
+  display: block;
+}
+.passage-image.efface {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Site ouvert depuis l'écran d'accueil : iOS 27 floute le haut de la page, sauf s'il y trouve une barre fixe, large et
+   colorée. Il peint alors la bande de l'heure de cette couleur. « text » rend la barre elle-même invisible.
+   Il faut un vrai élément : essayé avec « ::before », le flou reste. */
+.passage-heure {
+  position: fixed;
+  z-index: 101;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 12px;
+  background: #05070c;
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+}
+/* Icônes ajoutées avant ce changement : iOS y oublie la bande de l'heure et rend la page trop courte. */
+@media (display-mode: standalone) {
+  html {
+    min-height: calc(100% + env(safe-area-inset-top));
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .passage {
+    --p-fond: #1c1c1e;
+    --p-pouce: #5b5b60;
+    --p-texte: #ffffff;
+    --p-bleu: #409cff;
+  }
+  .passage-avis {
+    background: #2c2c2e;
+    color: #ffffff;
+  }
+}
+/* Grand écran : au milieu du globe, à droite du panneau. */
+@media (min-width: 900px) and (min-height: 481px) {
+  .passage,
+  .passage-avis {
+    left: calc(50% + 210px);
+  }
+  .passage {
+    top: 16px;
+  }
+}
+/* Téléphone couché : au milieu de la moitié gauche, celle du globe. */
+@media (max-height: 480px) {
+  .passage,
+  .passage-avis {
+    left: calc(25% + env(safe-area-inset-left) / 2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .passage::before {
+    transition: none;
+  }
+  .passage-image {
+    transition: opacity 160ms linear !important; /* un simple fondu, sans mouvement */
+  }
+}

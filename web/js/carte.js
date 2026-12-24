@@ -30,9 +30,11 @@ const COUCHES_CABLES = Object.keys(SOURCES_CABLES).flatMap((source) =>
 const VUES = {
   demo: ["signaux"], // la démo ajoute et retire elle-même le reste
   disparus: ["signaux", "cadres", "ailleurs"],
+  image: ["cadres", "panoptes_ais", "panoptes_sans"], // ce que SENTINEL-1D a repéré : on y vient par sa fiche dans Orbitarium
   gps: ["brouillage", "gps_gris", "origines"],
   tout: null,
 };
+const DEMO_VUE = "panoptes-demo-vue"; // la démo se lance à la première visite seulement
 const ZONE_PAR_DEFAUT = { center: [20, 44], zoom: 2.4 };
 const SANS_MARGE = { top: 0, left: 0, right: 0, bottom: 0 };
 const CREDITS_MS = 5000; // sur un petit écran, les crédits se replient ensuite ; le bouton « i » les rouvre
@@ -299,7 +301,8 @@ function appliquer(carte, choix, tranche) {
   montrer("panoptes-ais", choix.has("panoptes_ais"));
   montrer("panoptes-sans", choix.has("panoptes_sans"));
   montrer("panoptes-bord", ["cadres", "panoptes_ais", "panoptes_sans"].some((nom) => choix.has(nom)));
-  for (const id of COUCHES_AILLEURS) montrer(id, ["ailleurs", "panoptes_ais"].some((nom) => choix.has(nom)));
+  const duJour = document.body.dataset.vue === "image"; // la vue des images du jour : celle de Los Angeles date de septembre
+  for (const id of COUCHES_AILLEURS) montrer(id, !duJour && ["ailleurs", "panoptes_ais"].some((nom) => choix.has(nom)));
   montrer("signaux", choix.has("signaux"));
   montrer("non-vus", choix.has("non_vus"));
   carte.setFilter("avions", tranche === "toutes" ? null : ["==", ["get", "tranche"], tranche]);
@@ -315,6 +318,9 @@ function appliquer(carte, choix, tranche) {
 }
 
 // --- Démarrage ---
+
+/** Mes messages sont écrits pour être lus, ceux du navigateur (« Load failed ») non. */
+const enClair = (erreur, sinon) => (erreur.constructor === Error ? erreur.message : sinon);
 
 function prevenir(message) {
   const zone = document.getElementById("message");
@@ -345,6 +351,13 @@ function remplirLePanneau(journee) {
   if (navires) ecrire("part-mer", `${Math.round(navires.part_non_regardee * 100)} % de la mer`);
   ecrire("part-gris", `${Math.round(journee.gris.part_de_la_zone * 100)} % de la zone`);
 
+  if (panoptes) {
+    const total = (nom) => panoptes.reduce((somme, image) => somme + image.montres[nom], 0).toLocaleString("fr-FR");
+    ecrire("phrase-image", `${panoptes.length} images radar prises par le satellite SENTINEL\u20111D ce jour-là, et les navires que j'y ai repérés.`);
+    ecrire("image-confirmes", total("avec_ais"));
+    ecrire("image-inconnus", total("non_identifies"));
+  }
+
   const present = { gps, origines: gps?.origines?.foyers.length, navires, panoptes, enquetes, positions, ailleurs };
   for (const bloc of document.querySelectorAll("[data-si]")) bloc.hidden = !present[bloc.dataset.si];
 }
@@ -364,8 +377,77 @@ const vueDeLAdresse = () => {
   return nom !== "demo" && nom in VUES ? nom : null;
 };
 
+const demoDejaVue = () => {
+  try {
+    return Boolean(localStorage.getItem(DEMO_VUE));
+  } catch {
+    return false; // navigation privée
+  }
+};
+const retenirLaDemo = () => {
+  try {
+    localStorage.setItem(DEMO_VUE, "oui");
+  } catch {
+    // navigation privée : elle se relancera, tant pis
+  }
+};
+
+/** Le cadrage commun aux deux sites (passage.js), écrit comme MapLibre le demande. */
+function versLeCadre(carte, { lat, lon, x, y, rayon }) {
+  const { left, top, width, height } = carte.getContainer().getBoundingClientRect();
+  const [aDroite, enBas] = [2 * (x - left) - width, 2 * (y - top) - height];
+  return {
+    center: [lon, lat],
+    zoom: Math.log2((rayon * 2 * Math.PI * Math.cos((lat * Math.PI) / 180)) / 512), // au zoom 0, le tour de la Terre fait 512 pixels
+    padding: { left: Math.max(0, aDroite), right: Math.max(0, -aDroite), top: Math.max(0, enBas), bottom: Math.max(0, -enBas) },
+  };
+}
+
+/**
+ * Lit dans la page un fichier que MapLibre lirait sinon dans son « worker », le programme qui travaille à côté de la page.
+ * Sur iPhone, un worker va droit au réseau sans passer par la mémoire du site (sw.js) : sans connexion, la carte restait vide.
+ */
+async function lireLaCouche(adresse) {
+  const reponse = await fetch(adresse);
+  if (!reponse.ok) throw new Error(`Il manque un fichier de la carte : ${adresse}`);
+  return reponse.json();
+}
+
+/** Vide les couches du style et rend de quoi les remplir : les continents, déjà lus, se dessinent ainsi d'abord. */
+function laTerreDAbord(style, continents) {
+  const aRemplir = [];
+  for (const [nom, source] of Object.entries(style.sources)) {
+    if (typeof source.data !== "string") continue;
+    if (!continents[nom]) aRemplir.push([nom, source.data]);
+    source.data = continents[nom] ?? VIDE;
+  }
+  return (carte) =>
+    aRemplir.forEach(([nom, adresse]) =>
+      lireLaCouche(adresse).then(
+        (donnees) => carte.getSource(nom).setData(donnees),
+        (erreur) => console.error(erreur), // il manque une couche, le reste de la carte marche
+      ),
+    );
+}
+
+/** Dès que les continents sont dessinés. */
+function quandLaTerreEstDessinee(carte) {
+  return new Promise((suite) => {
+    carte.on("render", function regarder() {
+      if (!carte.getSource("terre") || !carte.isSourceLoaded("terre")) return;
+      carte.off("render", regarder);
+      suite();
+    });
+  });
+}
+
 async function demarrer() {
-  if (vueDeLAdresse()) document.body.dataset.vue = vueDeLAdresse();
+  const { passage } = globalThis;
+  const arrive = passage.arrivee && !passage.arrivee.sansZoom; // on vient d'Orbitarium : même cadrage que lui
+  const directe = vueDeLAdresse() ?? (demoDejaVue() ? "disparus" : null);
+  if (directe) document.body.dataset.vue = directe;
+  const fonds = Promise.all(["terre", "lacs"].map((nom) => lireLaCouche(`donnees/fond/${nom}.geojson`)));
+  fonds.catch(() => {}); // l'erreur est traitée plus bas : si la journée manque aussi, c'est elle qu'il faut dire
   const [reponse, recit] = await Promise.all([fetch("donnees/journee.json"), lireLaDemo()]);
   if (!reponse.ok) {
     throw new Error("Les données ne sont pas prêtes. Lance panoptes.carte_exporter, puis recharge la page.");
@@ -373,9 +455,12 @@ async function demarrer() {
   const journee = await reponse.json();
   remplirLePanneau(journee);
 
+  const style = styleDeLaCarte(Boolean(journee.navires), Boolean(journee.panoptes), Boolean(journee.gps), Boolean(journee.gps?.origines), Boolean(journee.ailleurs), journee.jour.slice(0, 4));
+  const [terre, lacs] = await fonds;
+  const remplirLeReste = laTerreDAbord(style, { terre, lacs });
   const carte = new Carte({
     container: "carte",
-    style: styleDeLaCarte(Boolean(journee.navires), Boolean(journee.panoptes), Boolean(journee.gps), Boolean(journee.gps?.origines), Boolean(journee.ailleurs), journee.jour.slice(0, 4)),
+    style,
     ...ZONE_PAR_DEFAUT,
     minZoom: 1,
     maxZoom: ZOOM_DE_LA_CARTE,
@@ -384,6 +469,11 @@ async function demarrer() {
     dragRotate: false,
     locale: { "NavigationControl.ZoomIn": "Zoomer", "NavigationControl.ZoomOut": "Dézoomer" },
   });
+  carte.setVerticalFieldOfView(35); // le même angle de vue qu'Orbitarium : les deux globes se superposent
+  if (arrive) carte.jumpTo(versLeCadre(carte, passage.cadre()));
+  quandLaTerreEstDessinee(carte)
+    .then(passage.montrer)
+    .then(() => remplirLeReste(carte)); // après le fondu, pour ne pas le faire saccader
   carte.touchZoomRotate.disableRotation();
   carte.addControl(new NavigationControl({ showCompass: false }), "top-right");
   carte.addControl(new AttributionControl(), "bottom-right"); // repliées toutes seules sur un petit écran
@@ -405,7 +495,8 @@ async function demarrer() {
     const { clientWidth: largeur, clientHeight: hauteur } = carte.getContainer();
     const bottom = enBas();
     // Le centre de la carte devient celui de la partie visible. Le même lieu y reste : rien ne saute à l'écran.
-    if (carte.getPadding().bottom !== bottom)
+    const avant = carte.getPadding();
+    if (avant.bottom !== bottom || avant.top || avant.left || avant.right)
       carte.jumpTo({ center: carte.unproject([largeur / 2, (hauteur - bottom) / 2]), padding: { ...SANS_MARGE, bottom } });
     const marge = Math.min(48, largeur / 10);
     carte.fitBounds(limites, { padding: { top: marge, left: marge, right: marge + 16, bottom: marge }, maxZoom: 8.5, ...options });
@@ -435,7 +526,7 @@ async function demarrer() {
       if (demandee === minute) carte.getSource("avions")?.setData(avions);
       prevenir("");
     } catch (erreur) {
-      prevenir(erreur.message);
+      prevenir(enClair(erreur, "Les avions n'ont pas pu être chargés. Vérifie ta connexion."));
     }
   });
   const fiche = creerFiche(
@@ -464,6 +555,7 @@ async function demarrer() {
   const coins = (listes) => listes.flatMap(([ouest, sud, est, nord]) => [[ouest, sud], [est, nord]]);
   const LIMITES = {
     disparus: coins((journee.panoptes ?? []).map((p) => p.limites)),
+    image: coins((journee.panoptes ?? []).map((p) => p.limites)),
     gps: coins([...lieuxGps, ...zonesGps].map((l) => l.limites)),
     tout: [],
   };
@@ -480,18 +572,21 @@ async function demarrer() {
     if (duree) repli = setTimeout(() => credits?.classList.remove("maplibregl-compact-show"), duree);
   }
 
-  function choisirLaVue(nom) {
+  function choisirLaVue(nom, { surPlace = false } = {}) {
+    if (nom === "image" && !journee.panoptes?.length) nom = "disparus";
     if (demo?.arreter()) feuille.actualiser(); // la place du bas revient au panneau
     fermerTout();
     document.body.dataset.vue = nom;
     history.replaceState(null, "", `#${nom}`);
-    document.querySelector(`input[name=vue][value=${nom}]`).checked = true;
+    for (const choisi of document.querySelectorAll("input[name=vue]")) choisi.checked = choisi.value === nom;
     dessiner();
     enquetes.montrerLesSignaux();
     carte.setMaxZoom(ZOOM_DE_LA_CARTE);
     carte.resize(); // la frise et le panneau changent la taille de la carte
     if (nom === "tout" && demandee === null) frise.demarrer(); // les avions pèsent lourd : seulement si on les regarde
-    cadrerLaVue(nom);
+    if (nom === "image") feuille.poser("milieu"); // le lien vers le satellite doit se voir sans rien toucher
+    if (surPlace) cadre = null;
+    else cadrerLaVue(nom);
     montrerLesCredits(CREDITS_MS);
   }
   function cadrerLaVue(nom) {
@@ -539,7 +634,7 @@ async function demarrer() {
   };
   const ouvrirUneEnquete = (id) => {
     fiche.fermer();
-    enquetes.ouvrir(id).catch((erreur) => prevenir(erreur.message));
+    enquetes.ouvrir(id).catch((erreur) => prevenir(enClair(erreur, "Ce navire n'a pas pu être chargé. Vérifie ta connexion.")));
   };
   function montrerUnNonVu(id) {
     const navire = nonVus.find((n) => n.id === id);
@@ -624,14 +719,32 @@ async function demarrer() {
     enquetes.fermer();
   });
 
-  if (demo && !vueDeLAdresse()) jouerLaDemo();
-  else choisirLaVue(vueDeLAdresse() ?? "disparus");
+  // --- Le passage vers Orbitarium ---
+  passage.brancher({
+    viser(ou, duration) {
+      demo?.arreter();
+      cadre = null;
+      carte.stop();
+      return new Promise((suite) => {
+        carte.once("moveend", suite);
+        carte.easeTo({ ...versLeCadre(carte, ou), duration, easing: (t) => 1 - (1 - t) ** 3, essential: true });
+      });
+    },
+    photo: () => carte.redraw().getCanvas(),
+    revenir: () => choisirLaVue(vue() === "demo" ? "disparus" : vue()),
+  });
+
+  await passage.fin; // l'image d'Orbitarium s'efface d'abord, la carte bouge ensuite
+  if (demo && !directe) {
+    retenirLaDemo(); // dès le début : si on part avant la fin, elle ne recommence pas toute seule
+    jouerLaDemo();
+  } else choisirLaVue(directe ?? "disparus", { surPlace: arrive && !vueDeLAdresse() });
 }
 
 demarrer().catch((erreur) => {
   console.error(erreur);
+  globalThis.passage.montrer(); // ne pas laisser l'image d'Orbitarium cacher le message
   document.getElementById("chargement").hidden = true;
   if (document.body.dataset.vue === "demo") document.body.dataset.vue = "disparus"; // ne pas laisser un écran vide
-  // Mes messages sont écrits pour être lus, ceux du navigateur non.
-  prevenir(erreur.constructor === Error ? erreur.message : "La carte ne s'est pas affichée. Recharge la page.");
+  prevenir(enClair(erreur, "La carte ne s'est pas affichée. Recharge la page."));
 });

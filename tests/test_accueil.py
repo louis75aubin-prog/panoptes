@@ -26,7 +26,7 @@ def node(script: str):
 def test_trois_choix_seulement_et_les_bateaux_disparus_par_defaut():
     choix = re.findall(r'<input type="radio" name="vue" value="(\w+)"( checked)? /><span>([^<]+)', ACCUEIL)
     assert choix == [("disparus", " checked", "Bateaux disparus"), ("gps", "", "GPS brouillé"), ("tout", "", "Tout voir")]
-    assert re.findall(r'class="vue" data-pour="(\w+)"', ACCUEIL) == ["disparus", "gps", "tout"]
+    assert re.findall(r'class="vue" data-pour="(\w+)"', ACCUEIL) == ["disparus", "image", "gps", "tout"]  # « image » n'est pas un choix : on y vient par un lien
 
 
 def test_plus_de_dossiers_sur_la_carte_mais_la_mesure_reste():

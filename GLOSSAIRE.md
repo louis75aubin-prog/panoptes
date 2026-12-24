@@ -967,7 +967,13 @@ Le navigateur annonce de la même façon un doigt, une souris ou un stylet.
 La fin de l'adresse, après le #, retient ce que l'on regarde sans recharger la page.
 - **Où :** `carte.js` (`vueDeLAdresse`, `replaceState`)
 - **Piège :** Comment la page sait-elle qu'il ne faut pas rejouer la démo ?
-- **Réponse :** S'il y a un choix dans l'adresse, comme #gps, elle l'ouvre directement. Rien n'est enregistré sur ton appareil : pas de cookie.
+- **Réponse :** S'il y a un choix dans l'adresse, comme #gps, elle l'ouvre directement. Sinon, elle regarde si la démo est déjà passée sur cet appareil.
+
+### Mémoire du navigateur (localStorage)
+Un petit carnet que la page garde sur ton appareil, et qui n'est jamais envoyé.
+- **Où :** `carte.js` (`demoDejaVue`, `retenirLaDemo`)
+- **Piège :** C'est un cookie ?
+- **Réponse :** Non. Un cookie part au serveur à chaque visite, ce carnet reste sur l'appareil. Il ne contient qu'un mot : la démo a été vue.
 
 ## Page web
 
@@ -1000,6 +1006,24 @@ MapLibre est la bibliothèque qui dessine le globe, et WebGL lui permet d'utilis
 - **Où :** `carte.js` (`Carte`, `styleDeLaCarte`)
 - **Piège :** Pourquoi copier la bibliothèque au lieu de la charger depuis Internet ?
 - **Réponse :** La carte marche sans connexion, la version ne change pas toute seule, et aucun autre site ne sait qu'on l'ouvre.
+
+### Service worker
+Un petit programme que le navigateur garde, et qui répond à la place du réseau avec les fichiers mis en mémoire.
+- **Où :** `sw.js` (`preparer`, `repondre`), `carte.js` (`lireLaCouche`)
+- **Piège :** Il suffit de garder les fichiers pour que la carte marche sans connexion ?
+- **Réponse :** Non, j'ai eu ce défaut. Sur iPhone, MapLibre lit ses fichiers à côté de la page, sans passer par cette mémoire. Maintenant la page les lit elle-même et les lui donne.
+
+### Passage d'un site à l'autre
+La dernière image du globe reste affichée pendant que l'autre site s'ouvre dessous au même cadrage, puis elle s'efface.
+- **Où :** `passage.js` (`photographier`, `cadre`), `carte.js` (`versLeCadre`)
+- **Piège :** Comment deux globes dessinés par deux programmes différents peuvent-ils se superposer ?
+- **Réponse :** Ils partagent un lieu, un rayon de la Terre en pixels et le même angle de vue, 35 degrés. Chacun en déduit sa caméra.
+
+### Empreinte d'un fichier (SHA-256)
+Un nombre calculé à partir de tout le contenu : si une seule lettre change, il change complètement.
+- **Où :** `test_passage.py` (`COMMUNS`)
+- **Piège :** Pourquoi ne pas mettre les deux fichiers communs dans un seul endroit ?
+- **Réponse :** Les deux dépôts restent indépendants : chacun marche seul. L'empreinte écrite dans les tests des deux côtés rappelle de recopier.
 
 ### Règles de design Apple (HIG)
 C'est le guide d'Apple pour faire des interfaces claires, où le contenu passe avant la décoration.

@@ -15,7 +15,7 @@ export function creerFeuille(quandLaPlaceChange) {
   const contenu = document.getElementById("contenu");
   const poignee = document.getElementById("poignee");
   // La même limite que dans style.css.
-  const glisse = matchMedia("(max-width: 760px)");
+  const glisse = matchMedia("(max-width: 899px) and (min-height: 481px)");
   let niveau = "bas";
   let place = null; // la hauteur que le panneau prend sur la carte
   let montree = "accueil";
@@ -23,7 +23,8 @@ export function creerFeuille(quandLaPlaceChange) {
 
   function hauteurs() {
     const libre = innerHeight;
-    return { bas: Math.min(188, libre * 0.4), milieu: Math.round(libre * 0.5), haut: Math.max(200, libre - 72) };
+    const selecteur = document.querySelector(".passage").getBoundingClientRect().bottom; // « Espace | Mer » reste toujours visible
+    return { bas: Math.min(188, libre * 0.4), milieu: Math.round(libre * 0.5), haut: Math.max(200, libre - selecteur - 12) };
   }
 
   function poser(nouveau) {

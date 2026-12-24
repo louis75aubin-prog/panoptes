@@ -134,6 +134,7 @@ a {
   display: grid;
   grid-template: "panneau carte" minmax(0, 1fr) "panneau frise" auto / 336px minmax(0, 1fr);
   height: 100dvh;
+  background: var(--espace); /* noir comme Orbitarium : Safari en peint la bande de l'heure */
   overflow: hidden;
 }
 /* Pendant la démo, la carte prend tout l'écran. */
@@ -145,12 +146,14 @@ a {
 .page-carte:not([data-vue="tout"]) .frise,
 [data-vue="disparus"] .vue:not([data-pour="disparus"]),
 [data-vue="gps"] .vue:not([data-pour="gps"]),
-[data-vue="tout"] .vue:not([data-pour="tout"]) {
+[data-vue="tout"] .vue:not([data-pour="tout"]),
+[data-vue="image"] .vue:not([data-pour="image"]) {
   display: none;
 }
 .panneau {
   grid-area: panneau;
   display: flex;
+  background: var(--bg-secondary);
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--separator);
@@ -279,7 +282,8 @@ main {
 }
 #message {
   position: absolute;
-  top: var(--space-4);
+  z-index: 1;
+  top: calc(60px + env(safe-area-inset-top)); /* sous le sélecteur « Espace | Mer » */
   left: var(--space-4);
   display: flex;
   gap: var(--space-3);
@@ -749,6 +753,7 @@ svg.trait {
 /* --- Frise --- */
 .frise {
   grid-area: frise;
+  background: var(--bg-secondary);
   display: grid;
   grid-template-columns: auto 132px 100px minmax(0, 1fr);
   align-items: center;
@@ -871,6 +876,9 @@ svg.trait {
 }
 
 /* --- Éléments de MapLibre, mis au style de la page --- */
+.maplibregl-ctrl-top-right {
+  top: env(safe-area-inset-top); /* sous l'encoche */
+}
 .maplibregl-map {
   font: inherit;
 }
@@ -934,10 +942,25 @@ svg.trait {
 }
 
 /* --- Page des sources --- */
+/* Dans l'appli de l'écran d'accueil, iOS peint la bande de l'heure de cette couleur au lieu de la flouter.
+   La barre elle-même est invisible : l'explication est dans passage.css. */
+.bande-heure {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 12px;
+  background: var(--bg-secondary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+}
 .page-texte {
   max-width: 820px;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4) var(--space-12);
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) var(--space-12)
+    max(var(--space-4), env(safe-area-inset-left));
   font-size: var(--text-body);
   line-height: 1.45;
 }
@@ -1019,7 +1042,7 @@ tbody tr:last-child td {
 }
 
 /* --- Téléphone : la carte en grand, et un panneau qui glisse depuis le bas (feuille.js) --- */
-@media (max-width: 760px) {
+@media (max-width: 899px) and (min-height: 481px) {
   .page-carte {
     display: block;
   }
@@ -1038,7 +1061,7 @@ tbody tr:last-child td {
     border-radius: 20px 20px 0 0;
     background: var(--bg-secondary);
     box-shadow: 0 -2px 16px rgb(0 0 0 / 0.25);
-    transition: height 300ms var(--ease-panneau);
+    transition: height 300ms var(--ease-panneau), opacity var(--duration-fast) linear;
   }
   .panneau.tire {
     transition: none; /* il suit le doigt */
@@ -1112,7 +1135,7 @@ tbody tr:last-child td {
     border-radius: var(--radius-lg);
     background: var(--bg-secondary);
     box-shadow: var(--ombre);
-    transition: bottom 300ms var(--ease-panneau);
+    transition: bottom 300ms var(--ease-panneau), opacity var(--duration-fast) linear;
   }
   .frise .bouton-rond,
   .mesure {
@@ -1160,6 +1183,51 @@ tbody tr:last-child td {
   [data-vue="demo"] .maplibregl-ctrl-bottom-right {
     bottom: var(--haut, 188px);
   }
+}
+
+/* --- Téléphone couché : le globe à gauche, le panneau à droite, comme sur Orbitarium --- */
+@media (max-height: 480px) {
+  .page-carte {
+    grid-template: "carte panneau" minmax(0, 1fr) "frise panneau" auto / minmax(0, 1fr) 50%;
+  }
+  .panneau {
+    padding-right: env(safe-area-inset-right);
+    border-right: 0;
+    border-left: 1px solid var(--separator);
+  }
+  #contenu {
+    padding-block: var(--space-4);
+  }
+  .frise {
+    grid-template-columns: auto auto auto;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-2) max(var(--space-3), env(safe-area-inset-left));
+  }
+  .frise .mesure {
+    grid-column: 1 / -1;
+  }
+  #graphique {
+    height: 40px;
+  }
+  #curseur::-webkit-slider-thumb {
+    height: 40px;
+  }
+  #paris,
+  .heures {
+    display: none;
+  }
+}
+
+/* Départ vers Orbitarium : il ne reste que le globe et le sélecteur. */
+.panneau,
+.frise,
+.demo,
+.maplibregl-control-container {
+  transition: opacity var(--duration-fast) linear;
+}
+.passage-part :is(.panneau, .frise, .demo, .maplibregl-control-container, #message) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Pour les personnes que les animations gênent. */

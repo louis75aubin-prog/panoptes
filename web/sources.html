@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
@@ -10,9 +10,14 @@
     <title>Sources et limites, Panoptès</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="icon" href="icone.svg" type="image/svg+xml" />
+    <link rel="manifest" href="../orbitarium/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../orbitarium/images/icone-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Orbitarium" />
     <script type="module" src="js/sources.js"></script>
   </head>
   <body class="page-texte">
+    <div class="bande-heure" aria-hidden="true"></div>
     <a class="bouton-rond retour" href="./#disparus" aria-label="Retour à la carte" title="Retour à la carte">
       <svg class="trait" viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 3.5-6.5 6.5 6.5 6.5" /></svg>
     </a>
