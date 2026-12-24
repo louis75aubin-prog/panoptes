@@ -80,7 +80,7 @@ export function texteSansDonnees(ciel, mer, minutes) {
 }
 
 /** Affiche les fiches dans le panneau. Tout est écrit en texte simple : les noms viennent d'autres sites. */
-export function creerFiche(feuille, entourer) {
+export function creerFiche(feuille, entourer, ensuite) {
   const $ = (id) => document.getElementById(id);
   let ouverte = null; // ce que montre la fiche : « avion », « point »...
 
@@ -89,6 +89,13 @@ export function creerFiche(feuille, entourer) {
     ouverte = null;
     entourer(null);
     feuille.montrer("accueil");
+  }
+
+  /** La personne ferme elle-même la fiche : la carte peut alors revenir d'où elle vient. */
+  function quitter() {
+    const genre = ouverte;
+    fermer();
+    if (genre) ensuite(genre);
   }
 
   function ouvrir([titre, lignes, suite, phrase], { genre = "point", lieu = null, figure = null } = {}) {
@@ -108,6 +115,6 @@ export function creerFiche(feuille, entourer) {
     feuille.montrer("fiche");
   }
 
-  $("fiche-fermer").addEventListener("click", fermer);
-  return { ouvrir, fermer, genre: () => ouverte };
+  $("fiche-fermer").addEventListener("click", quitter);
+  return { ouvrir, fermer, quitter, genre: () => ouverte };
 }

@@ -13,6 +13,7 @@ Le site est gratuit, sans publicité et **non commercial** : Global Fishing Watc
 | `navires.geojson`, `passages.geojson`, `gris_mer.geojson` | [Global Fishing Watch](https://globalfishingwatch.org) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) | découpé à la zone et au jour |
 | `panoptes.geojson`, `panoptes_bord.geojson` | Copernicus Sentinel-1, AIS de l'[autorité maritime danoise](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy), comparés à [Global Fishing Watch](https://globalfishingwatch.org) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) | navires détectés par Panoptès, sans nom ni numéro |
 | `enquetes/*.json` | Copernicus Sentinel-1, AIS de l'[autorité maritime danoise](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy) | données ouvertes, sans licence nommée | trajets imaginés par Panoptès, sans nom ni numéro |
+| `ailleurs.geojson`, `ailleurs_bord.geojson` | Copernicus Sentinel-1, AIS de la [NOAA, Marine Cadastre](https://hub.marinecadastre.gov/pages/vesseltraffic) | AIS américain : [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), domaine public ; images Sentinel-1 en accès libre | navires confirmés par Panoptès près de Los Angeles, sans nom ni numéro ; aucun message AIS |
 | `demo.json`, `demo_radar.jpg` | Copernicus Sentinel-1, AIS de l'[autorité maritime danoise](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy) | données ouvertes, sans licence nommée | un morceau d'image et un trajet de cargo, sans nom ni numéro |
 | `cables_emodnet.geojson` | [EMODnet](https://emodnet.ec.europa.eu/en/human-activities), assemblé par Cogea Srl | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | découpé, simplifié à 500 m, eaux néerlandaises retirées |
 | `cables_openstreetmap.geojson` | [© les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | découpé, simplifié à 500 m, eaux néerlandaises retirées |
@@ -25,6 +26,8 @@ Le site est gratuit, sans publicité et **non commercial** : Global Fishing Watc
 - **Sentinel-1** : « Contains modified Copernicus Sentinel data 2026 ». Images copiées depuis Microsoft Planetary Computer.
 - **AIS danois** : ces données ne doivent jamais servir à identifier des personnes. Les bateaux de
   plaisance et ceux de moins de 15 m sont retirés.
+- **AIS américain** : « NOAA Office for Coastal Management, Marine Cadastre ». Les garde-côtes demandent de ne pas republier les
+  messages : le site ne contient que des résultats calculés. Les côtes, ponts et routes qui servent au tri viennent d'OpenStreetMap.
 - **Dates et adresses exactes** : la page « Sources et limites » du site.
 
 ## Dans le dépôt

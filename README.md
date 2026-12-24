@@ -384,6 +384,57 @@ Limites :
 - Un signal interrompu n'est pas suspect. La plaisance et les bateaux de moins de 15 m ne sont pas suivis.
 - Ni nom ni numéro : chaque navire reçoit un numéro au hasard, différent chaque jour.
 
+## Le même moteur à Los Angeles
+
+Le moteur d'enquête a été réglé sur les eaux danoises. Marche-t-il ailleurs ? J'ai refait les mêmes essais près de
+Los Angeles, le 20 septembre 2026, **sans changer un seul réglage**. Mes attentes ont été écrites avant de télécharger,
+et le test a été fait une seule fois.
+
+```bash
+.venv/bin/python -m panoptes.amerique telecharger     # 1,45 Go : une image Sentinel-1 et 4 jours d'AIS
+.venv/bin/python -m panoptes.amerique preparer        # environ 2 min
+.venv/bin/python -m panoptes.amerique tester          # une seule fois : il refuse de recommencer
+.venv/bin/python -m panoptes.amerique_doute           # environ 2 min : le doute sur les deux tests
+```
+
+**Le moteur marche moins bien là-bas, et mes quatre attentes sont ratées.**
+
+| Mesure | Il fallait | Danemark | Los Angeles |
+|---|---|---|---|
+| Bonnes réponses | au moins 70 % | 79 % | **66 %**, raté |
+| Avance sur la ligne droite | au moins 15 points | 16,7 | **14,8**, raté |
+| Il avait raison, quand il annonce 70 à 90 % | 70 à 95 % | 80 % | **64 %**, raté |
+| Il avait raison, quand il désigne un point | au moins 85 % | 97 % | **81 %**, raté |
+
+| AIS caché pendant | Moteur, Danemark | Ligne droite, Danemark | Moteur, Los Angeles | Ligne droite, Los Angeles |
+|---|---|---|---|---|
+| 1 h | 193 sur 202 | 174 sur 202 | **21 sur 32** | 17 sur 32 |
+| 3 h | 191 sur 233 | 126 sur 233 | **14 sur 25** | 12 sur 25 |
+| 6 h | 171 sur 267 | 138 sur 267 | **23 sur 31** | 16 sur 31 |
+| Ensemble | 555 sur 702 | 438 sur 702 | **58 sur 88** | 45 sur 88 |
+
+- **Le test est petit.** 88 essais avec 54 navires, contre 702 avec 341. La vraie valeur à Los Angeles est sans doute entre
+  55 et 77 %. L'avance sur la ligne droite peut aller de −1 à 29 points : elle n'est donc pas prouvée.
+- **Sa faiblesse :** après 3 h, si le navire est sur l'image, il n'en retrouve que 2 sur 10. La ligne droite en retrouve 3.
+- **Ce qui tient :** quand il annonce 90 % ou plus, il a raison 19 fois sur 19. Et quand je retire le vrai point, il n'en
+  accuse jamais un autre à 80 % ou plus, sur 16 essais.
+
+Pourquoi c'est sans doute plus dur (ce sont des différences mesurées, pas des causes prouvées) :
+
+- **Plus de points à départager :** 59 en général, contre 34. Le moteur annonce d'ailleurs moins de confiance : 61 % en
+  moyenne, contre 80 %.
+- **Un radar moins efficace là-bas.** Mes sept attentes radar, dans `zones/los_angeles.toml`, sont ratées aussi. Il rate 58
+  navires sur 128, dont 48 bateaux de plaisance sur 70. Pour les navires de 60 m et plus, il en rate 1 sur 27.
+- **Des positions moins précises.** L'AIS américain ne dit pas où est l'antenne : l'écart médian est de 55 m, contre 24 et
+  29 m sur les images danoises.
+
+Limites :
+
+- Le fichier public ne contient pas certains navires militaires et de police. Un point sans AIS n'y est donc pas « non
+  identifié » : il en reste 30 après le tri, que je compte sans les montrer. La plaisance n'est pas montrée non plus.
+- Une seule zone et une seule image : cela ne dit pas si le moteur marche dans le reste des États-Unis.
+- Les données américaines restent à part, dans `data/amerique/`. Les résultats danois ne changent pas.
+
 ## Positions vérifiées : annoncés, mais pas vus
 
 Un navire annonce sa position par AIS. Le radar voit-il vraiment quelque chose à cet endroit ? Une croix sur la carte
@@ -614,6 +665,7 @@ Pour changer les données plus tard : `gh release upload donnees data/publicatio
 | [Global Fishing Watch](https://globalfishingwatch.org/data-download/) | navires vus par radar | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | [Copernicus Sentinel-1](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice), copie de Microsoft Planetary Computer | image radar | libre, avec la mention « Contains modified Copernicus Sentinel data 2026 » |
 | [Autorité maritime danoise](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy) | AIS | libre, sans licence nommée ; ne jamais identifier de personnes |
+| [NOAA, Marine Cadastre](https://hub.marinecadastre.gov/pages/vesseltraffic) | AIS américain, pour le test à Los Angeles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), domaine public |
 | [EMODnet](https://emodnet.ec.europa.eu/en/human-activities), assemblé par Cogea Srl | câbles | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [© les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright) | câbles, trait de côte, éoliennes, ponts, routes | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | [xView3-SAR](https://iuu.xview.us/), [Paolo et al., 2022](https://arxiv.org/abs/2206.00897) | étiquettes du match de l'IA | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non commercial |

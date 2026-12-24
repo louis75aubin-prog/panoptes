@@ -1004,6 +1004,19 @@ tbody tr:last-child td {
 .nombres td {
   font-variant-numeric: tabular-nums;
 }
+.cote-a-cote {
+  margin-top: var(--space-4);
+}
+.cote-a-cote caption {
+  padding-bottom: var(--space-1);
+  color: var(--label-secondary);
+  font-size: var(--text-footnote);
+  text-align: left;
+}
+.cote-a-cote th:last-child,
+.cote-a-cote td:last-child {
+  padding-right: 0;
+}
 
 /* --- Téléphone : la carte en grand, et un panneau qui glisse depuis le bas (feuille.js) --- */
 @media (max-width: 760px) {

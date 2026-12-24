@@ -304,6 +304,92 @@ def exporter_enquetes(jour: date, sortie: Path) -> dict | None:
     return {"liste": liste, "essais": json.loads(essais.read_text("utf-8")) if essais.exists() else None}
 
 
+def avec_fourchette(part: dict) -> dict:
+    """Un petit nombre d'essais trompe facilement : la vraie part est entre « bas » et « haut » 95 fois sur 100."""
+    bas, haut = gps_juger.fourchette(part["reponses"], part["justes"])
+    return {**part, "bas": round(float(bas), 3), "haut": round(float(haut), 3)}
+
+
+def comparer_aux_attentes(total: dict, essais: dict) -> list[dict]:
+    """Ce que j'attendais du moteur (reglages/enquete.toml, écrit avant), et ce qu'il a fait."""
+    attendu = config.lire_reglage("enquete")["attendu"]
+    part = lambda p: p["justes"] / p["reponses"] if p["reponses"] else None
+    a_80 = next(t for t in essais["tranches"] if t["de"] == 0.7)
+    moteur, droite = part(total["moteur"]), part(total["ligne_droite"])
+    lignes = [
+        ("juste", moteur, attendu["part_juste_min"], None),
+        ("avance", moteur - droite, attendu["avance_sur_la_ligne_droite_min"], None),
+        ("a_80", part(a_80), attendu["juste_quand_il_dit_80_min"], attendu["juste_quand_il_dit_80_max"]),
+        ("designe", part(essais["designe_un_point"]), attendu["juste_quand_il_designe_un_point_min"], None),
+    ]
+    return [
+        {"nom": nom, "mesure": mesure and round(mesure, 3), "min": bas, "max": haut, "tenue": mesure is not None and bas <= mesure <= (haut or 1)}
+        for nom, mesure, bas, haut in lignes
+    ]
+
+
+def cote_a_cote(essais: dict, doute: dict) -> dict:
+    """Les nombres d'un lieu, rangés pour être posés à côté de ceux d'un autre."""
+    durees = essais["par_duree"]
+    total = {m: {n: sum(d[m][n] for d in durees.values()) for n in ("justes", "reponses")} for m in ("moteur", "ligne_droite")}
+    # Dans le total, le même navire compte jusqu'à trois fois : sa fourchette vient d'amerique_doute.py, qui en tient compte.
+    fourchettes = {m: {n: doute[m][n] for n in ("bas", "haut")} for m in total}
+    return {
+        "essais": essais["essais"],
+        "images": len(essais["images"]),
+        "navires": essais["navires_differents"],
+        "durees": {
+            nom: {m: avec_fourchette(d[m]) for m in ("moteur", "ligne_droite", "moteur_si_present", "ligne_droite_si_present")}
+            for nom, d in durees.items()
+        },
+        "total": {m: {**p, **fourchettes[m]} for m, p in total.items()},
+        "avance": doute["avance"],
+        "candidats": doute["candidats"],
+        "confiance": doute["confiance"],
+        "radar": doute["radar"],
+        "attentes": comparer_aux_attentes(total, essais),
+        "tranches": [{**t, **avec_fourchette({n: t[n] for n in ("justes", "reponses")})} for t in essais["tranches"]],
+        **{n: avec_fourchette(essais[n]) for n in ("sur_a_80", "designe_un_point", "dit_aucun")},
+        "bon_point_retire": essais["bon_point_retire"],
+    }
+
+
+def exporter_ailleurs(sortie: Path) -> tuple[dict | None, dict]:
+    """Le test du moteur 1 loin du Danemark (amerique.py), un autre jour : dans des fichiers à part, pour ne rien mélanger.
+
+    Les points sans AIS sont seulement comptés. L'AIS américain publié retire des navires militaires et de police : les
+    dire « non identifiés » serait faux.
+    """
+    essais = [config.DONNEES / d / "enquetes" / "essais.json" for d in ("propre", "amerique/propre")]
+    dossiers = sorted((config.DONNEES / "amerique" / "propre" / "radar").glob("*/*/mesures.json"))
+    doute = config.DONNEES / "amerique" / "propre" / "enquetes" / "doute.json"
+    if not dossiers or not all(e.exists() for e in (*essais, doute)):
+        for nom in ("ailleurs", "ailleurs_bord"):
+            (sortie / f"{nom}.geojson").unlink(missing_ok=True)
+        return None, {}
+    dossier = dossiers[-1].parent
+    bilan = lire_bilan(dossier)
+    bilan["raisons"]["non_identifie"] = "sans AIS dans ce fichier"
+    navires = json.loads((dossier / "navires.geojson").read_text("utf-8"))["features"]
+    confirmes = [o for o in navires if o["properties"]["ais"]]
+    for o in confirmes:
+        o["properties"] = {n: o["properties"][n] for n in ("type", "longueur_m", "minute")}
+    ecrire(confirmes, sortie / "ailleurs.geojson")
+    bord = shapely.Polygon(shape(json.loads((dossier / "bord.json").read_text("utf-8"))))
+    ouest, _, est, nord = bord.bounds
+    ecrire([objet(bord), objet(shapely.Point((ouest + est) / 2, nord), nom=f"Test à {bilan['zone']}")], sortie / "ailleurs_bord.geojson")
+    fiche = json.loads((dossier / "source.json").read_text("utf-8"))
+    titre = f"Test à {bilan['zone']}"
+    fiches = {
+        "ailleurs_radar": {"nom": f"{titre} : image radar", **fiche["radar"]},
+        "ailleurs_ais": {"nom": f"{titre} : signaux AIS", **fiche["ais"]},
+        "ailleurs_reperes": {"nom": f"{titre} : côtes, ponts et routes", **fiche["reperes"]},
+    }
+    doutes = json.loads(doute.read_text("utf-8"))
+    lieux = {nom: cote_a_cote(json.loads(e.read_text("utf-8")), doutes[nom]) for nom, e in zip(("danemark", "ailleurs"), essais)}
+    return {"bilan": bilan, **lieux}, fiches
+
+
 def exporter_positions(jour: date) -> dict | None:
     """Les navires annoncés mais pas vus ce jour-là, le total de toutes les images, et les essais du moteur."""
     dossier = config.DONNEES / "propre" / "positions"
@@ -534,7 +620,9 @@ def exporter(jour: date, zone_nom: str) -> Path:
     panoptes, fiches_panoptes = exporter_panoptes(jour, sortie)
     gps, fiche_gps = exporter_gps(jour, zone, sortie)
 
-    sources = {"avions": fiche_avions, **fiche_gps, **fiche_navires, **fiches_panoptes, **fiches_cables}
+    ailleurs, fiches_ailleurs = exporter_ailleurs(sortie)
+
+    sources = {"avions": fiche_avions, **fiche_gps, **fiche_navires, **fiches_panoptes, **fiches_cables, **fiches_ailleurs}
 
     journee = {
         "jour": jour.isoformat(),
@@ -551,6 +639,7 @@ def exporter(jour: date, zone_nom: str) -> Path:
         "navires": navires,
         "panoptes": panoptes,
         "enquetes": exporter_enquetes(jour, sortie),
+        "ailleurs": ailleurs,
         "positions": exporter_positions(jour),
         "ia": exporter_ia(),
         "panoptes_autres_jours": bilans_des_autres_jours(jour),

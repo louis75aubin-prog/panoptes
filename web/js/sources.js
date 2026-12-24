@@ -48,11 +48,18 @@ function montrerBilan(b) {
   const jour = new Date(`${b.jour}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   partie("zone").textContent = `${b.zone}, ${jour}`;
   partie("role").textContent = b.role;
-  partie("resume").textContent =
-    `${nombre(b.mer_regardee_km2)} km² de mer regardés. ${ais.vus} navires vus sur les ` +
-    `${ais.navires_visibles} que l'AIS annonçait, et ${gfw.retrouvees} des ${gfw.detections} détections de Global ` +
-    `Fishing Watch retrouvées sur la même image. Il reste ${b.montres.non_identifies} points non identifiés, dont ` +
-    `${gfw.non_identifies_vus_aussi_par_gfw} ${gfw.non_identifies_vus_aussi_par_gfw > 1 ? "vus" : "vu"} aussi par Global Fishing Watch : au pire, ce sont tous de fausses alertes.`;
+  const vus = `${nombre(b.mer_regardee_km2)} km² de mer regardés. ${ais.vus} navires vus sur les ${ais.navires_visibles} que l'AIS annonçait`;
+  if (gfw) {
+    const aussi = gfw.non_identifies_vus_aussi_par_gfw;
+    partie("resume").textContent =
+      `${vus}, et ${gfw.retrouvees} des ${gfw.detections} détections de Global Fishing Watch retrouvées sur la même image. Il reste ` +
+      `${b.montres.non_identifies} points non identifiés, dont ${aussi} ${aussi > 1 ? "vus" : "vu"} aussi par Global Fishing Watch : ` +
+      "au pire, ce sont tous de fausses alertes.";
+  } else {
+    partie("resume").textContent =
+      `${vus}. Il reste ${nombre(b.statuts.non_identifie ?? 0)} points sans AIS dans ce fichier : navires retirés du fichier public, petits ` +
+      "bateaux ou fausses alertes. Je n'ai pas comparé avec Global Fishing Watch, car je n'ai pas son fichier de ce mois-là.";
+  }
   const figes = ais.positions_figees;
   if (figes) {
     partie("resume").textContent += figes === 1
@@ -89,6 +96,69 @@ function montrerEssais(e) {
       .map((t) => ligne([`${pourcent(t.de)} à ${pourcent(t.a)}`, pourcent(t.annonce), pourcent(t.justes / t.reponses), String(t.reponses)])),
   );
   document.getElementById("essais").hidden = false;
+}
+
+/** Le même moteur, dans deux endroits du monde, côte à côte. */
+function montrerLeTestAilleurs({ bilan, danemark, ailleurs }) {
+  const $ = (id) => document.getElementById(id);
+  const pourcent = (p) => `${Math.round(100 * p)}`;
+  const case_ = (d) =>
+    d.reponses ? `${d.justes}\u00a0sur\u00a0${d.reponses} : ${pourcent(d.justes / d.reponses)}\u00a0% (${pourcent(d.bas)} à ${pourcent(d.haut)})` : "Aucun essai";
+  const METHODES = {
+    moteur: "Moteur",
+    ligne_droite: "Ligne droite",
+    moteur_si_present: "Moteur, navires présents sur l'image",
+    ligne_droite_si_present: "Ligne droite, navires présents",
+  };
+  const lieux = [danemark, ailleurs];
+  const jour = new Date(`${bilan.jour}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  for (const e of document.querySelectorAll("[data-lieu]")) e.textContent = bilan.zone;
+  const essais = (l) => `${l.essais} essais avec ${l.navires} navires, sur ${l.images} image${l.images > 1 ? "s" : ""}`;
+  $("essais-ailleurs-resume").textContent = `Danemark : ${essais(danemark)}. ${bilan.zone} : ${essais(ailleurs)}, le ${jour}.`;
+  $("essais-ailleurs-durees").append(
+    ...[...Object.keys(danemark.durees), "total"].flatMap((duree) =>
+      Object.entries(METHODES)
+        .filter(([m]) => duree !== "total" || danemark.total[m])
+        .map(([m, nom], i) => ligne([i ? "" : duree === "total" ? "Ensemble" : duree, nom, ...lieux.map((l) => case_((l.durees[duree] ?? l.total)[m]))])),
+    ),
+  );
+  $("essais-ailleurs-tranches").append(
+    ...danemark.tranches.map((t, i) => ligne([`${pourcent(t.de)} à ${pourcent(t.a)}\u00a0%`, ...lieux.map((l) => case_(l.tranches[i]))])),
+    ligne(["Désigne un point, sûr à 80\u00a0% ou plus", ...lieux.map((l) => case_(l.designe_un_point))]),
+  );
+  const enPoints = (p) => (100 * p).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const ATTENTES = {
+    juste: "Bonnes réponses",
+    avance: "Avance sur la ligne droite, en points",
+    a_80: "Il avait raison, quand il annonce 70 à 90\u00a0%",
+    designe: "Il avait raison, quand il désigne un point",
+  };
+  $("essais-ailleurs-attentes").append(
+    ...danemark.attentes.map((a, i) => {
+      const unite = a.nom === "avance" ? "" : "\u00a0%";
+      const valeur = a.nom === "avance" ? enPoints : pourcent; // 14,8 n'est pas 15
+      const mesure = (x) => `${valeur(x.mesure)}${unite}, ${x.tenue ? "réussi" : "raté"}`;
+      const but = a.max ? `${pourcent(a.min)} à ${pourcent(a.max)}${unite}` : `Au moins ${pourcent(a.min)}${unite}`;
+      return ligne([ATTENTES[a.nom], but, mesure(a), mesure(ailleurs.attentes[i])]);
+    }),
+  );
+  const { bas, haut } = ailleurs.avance;
+  $("essais-ailleurs-avance").textContent =
+    `À ${bilan.zone}, l'avance sur la ligne droite est de ${enPoints(ailleurs.avance.part)} points, mais avec ${ailleurs.essais} essais ` +
+    `elle peut aller de ${pourcent(bas).replace("-", "−")} à ${pourcent(haut)}. ` +
+    (bas > 0 ? "Elle est donc réelle, mais mal mesurée." : "Je ne peux donc pas dire que c'est prouvé.");
+  const { plaisance, autres } = ailleurs.radar;
+  $("essais-ailleurs-raisons").append(
+    ...[
+      `Plus de points sans AIS se ressemblent : le moteur doit choisir entre ${ailleurs.candidats} points en général, contre ${danemark.candidats} au Danemark. ` +
+        `Il s'en rend compte : il annonce ${pourcent(ailleurs.confiance)}\u00a0% de confiance en moyenne, contre ${pourcent(danemark.confiance)}\u00a0%.`,
+      `Le radar rate plus de navires : ${plaisance.rates} bateaux de plaisance sur ${plaisance.navires}, et ${autres.rates} autres navires sur ${autres.navires}. ` +
+        `Au Danemark, il n'y avait aucune plaisance sur ces images, et ${danemark.radar.autres.rates} navires ratés sur ${danemark.radar.autres.navires}.`,
+      "L'AIS américain ne dit pas où est l'antenne sur le navire. Sur un grand cargo, le point radar peut être à plus de 100\u00a0m de la position annoncée.",
+      "Le fichier public ne contient pas certains navires militaires et de police. Un point sans AIS n'y est donc pas « non identifié » : je les compte, sans les montrer.",
+    ].map((texte) => Object.assign(document.createElement("li"), { textContent: texte })),
+  );
+  $("essais-ailleurs").hidden = false;
 }
 
 /** Les essais du moteur des positions : de vrais navires, puis les mêmes avec une position ou une horloge fausse. */
@@ -235,9 +305,10 @@ if (reponse.ok) {
     ),
   );
 
-  [...(journee.panoptes ?? []), ...journee.panoptes_autres_jours].forEach(montrerBilan);
+  [...(journee.panoptes ?? []), ...journee.panoptes_autres_jours, ...(journee.ailleurs ? [journee.ailleurs.bilan] : [])].forEach(montrerBilan);
 
   if (journee.enquetes?.essais) montrerEssais(journee.enquetes.essais);
+  if (journee.ailleurs) montrerLeTestAilleurs(journee.ailleurs);
   if (journee.gps?.essais) montrerEssaisDuGps(journee.gps);
   if (journee.gps?.origines?.essais) montrerEssaisDesOrigines(journee.gps.origines);
   if (journee.positions?.essais) montrerEssaisDesPositions(journee.positions);

@@ -1,0 +1,51 @@
+# Une zone très loin du Danemark, pour savoir si le moteur 1 marche ailleurs. Aucun réglage n'est changé.
+# Image choisie sans la regarder : la plus récente au-dessus de Los Angeles, parmi les jours où l'AIS américain est
+# publié (jusqu'au 30 septembre 2026), sur l'orbite 71. L'orbite 137 passe vers 2 h : il faudrait aussi l'AIS de la veille.
+nom = "Los Angeles"
+role = "Test du moteur 1 loin du Danemark. Le programme n'avait jamais vu cette image, ni cet AIS."
+
+[limites]  # en degrés, le cadre autour de l'image radar
+lat_min = 32.4
+lat_max = 34.5
+lon_min = -119.5
+lon_max = -116.3
+
+[trajets]  # le cadre plus grand où l'on suit les navires : comme au Danemark, des cases de terre d'environ 250 m
+lat_min = 30.2
+lat_max = 36.7
+lon_min = -123.3
+lon_max = -113.7
+
+[radar]
+hauteur_mer_m = -37  # modèle EGM96, moyenne de six points de la zone : choisi avant de regarder les résultats
+
+[sources]
+radar = "Copernicus Sentinel-1"
+ais = "NOAA Marine Cadastre"
+cotes = "OpenStreetMap"
+
+# D'autres jours, dont le moteur copie les trajets : trois, 3, 4 et 9 jours plus tard, comme pour la Baltique.
+[exemples]
+jours = [2026-09-23, 2026-09-24, 2026-09-29]
+
+# Ce que j'attendais, écrit le 24 décembre 2026 avant de télécharger l'image et l'AIS. Ne pas modifier après coup.
+# Pour le radar, les mêmes nombres qu'au Danemark. Pour le moteur, ceux de reglages/enquete.toml, sans exception.
+# Pas de comparaison avec Global Fishing Watch : son fichier de septembre n'est pas ici.
+# J'ai peur pour deux nombres. L'AIS américain ne dit pas où est l'antenne sur le navire : l'écart sera plus grand.
+# Et il retire des navires militaires et de police : il y aura plus de points sans AIS.
+[attendu]
+part_ratee_max = 0.10  # navires de l'AIS ratés par le radar
+part_ratee_grands_max = 0.03  # la même chose pour les navires de 60 m et plus
+ecart_median_max_m = 50
+part_grands_jetes_max = 0.15  # navires de 60 m et plus que le tri jetterait sans leur AIS
+non_identifies_pour_10000_km2_max = 10
+part_repetitions_confirmees_min = 0.80
+part_repetitions_a_l_arret_max = 0.15
+
+[[images]]
+jour = 2026-09-20
+nom = "S1D_IW_GRDH_1SDV_20260920T135159_20260920T135224_004662_008B55"
+avant = [
+  "S1D_IW_GRDH_1SDV_20260908T135159_20260908T135224_004487_00854D",
+  "S1D_IW_GRDH_1SDV_20260827T135159_20260827T135224_004312_007F31",
+]

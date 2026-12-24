@@ -231,6 +231,12 @@ On écrit d'abord dans un fichier `.part`, et on lui donne son vrai nom seulemen
 - **Piège :** Que se passe-t-il si le Mac s'éteint pendant le téléchargement ?
 - **Réponse :** Il reste un `.part`, jamais un fichier incomplet qui aurait l'air bon. On relance, et seuls les fichiers manquants sont repris.
 
+### Image en carreaux
+Une grande image rangée en petits carrés, ce qui permet de ne télécharger que ceux dont on a besoin.
+- **Où :** `amerique.py` (`carreaux_utiles`, `taille_des_carreaux`, `copier_les_carreaux`)
+- **Piège :** Et si tu avais jeté un carreau utile ?
+- **Réponse :** Je garde tout ce qui est à moins de 7 km de la mer. Le reste vaut 0, ce que mon programme lit comme « pas de mesure ». J'ai pris 426 Mo au lieu de 1 062.
+
 ### Téléchargement en parallèle
 On télécharge plusieurs fichiers en même temps, parce qu'on passe surtout son temps à attendre le réseau.
 - **Où :** `avions_telecharger.py` (`ThreadPoolExecutor`), `leger.toml` (`telechargements_en_parallele`)
@@ -409,6 +415,12 @@ Une façon d'écrire une forme en texte, par exemple `POLYGON ((0 0, 1 0, 1 1, 0
 - **Où :** `navires_nettoyer.py` (`from_wkt`, `COLONNES_PASSAGES`)
 - **Piège :** Que fais-tu d'un contour mal dessiné, qui se croise lui-même ?
 - **Réponse :** `make_valid` le répare avant tout calcul. Sinon les surfaces seraient fausses.
+
+### MarineCadastre (AIS américain)
+Le site public de la NOAA, qui publie l'AIS reçu par les garde-côtes américains, un fichier par jour pour tout le pays.
+- **Où :** `amerique.py` (`AIS`, `COLONNES_AMERICAINES`, `comme_au_danemark`)
+- **Piège :** Un point radar sans AIS dans ce fichier est donc « non identifié » ?
+- **Réponse :** Non. Les garde-côtes en retirent certains navires militaires et de police, et San Diego a une grande base navale. Je compte ces points, mais je ne les montre pas.
 
 ### MMSI
 Le numéro à neuf chiffres qui identifie l'émetteur AIS d'un navire.
@@ -768,6 +780,18 @@ Vérifier que les probabilités disent vrai : parmi les réponses « à 80 % »,
 - **Où :** `enquete_valider.py` (`mesurer`, `TRANCHES`)
 - **Piège :** Un programme peut-il être bien calibré et inutile ?
 - **Réponse :** Oui, s'il répond toujours « 50 % ». Il faut donc regarder les deux. Ici, il a raison 555 fois sur 702, et quand il annonce 80 % en moyenne, il a raison 99 fois sur 124.
+
+### Test hors du domaine
+Essayer un programme dans un endroit qui ne ressemble pas à celui où il a été réglé, sans rien changer.
+- **Où :** `amerique.py` (`s_installer`, `tester`), `los_angeles.toml` (`attendu`)
+- **Piège :** Pourquoi ne pas l'avoir réglé un peu pour Los Angeles ?
+- **Réponse :** Parce que je veux savoir s'il marche ailleurs, pas s'il peut apprendre Los Angeles. Seuls changent le cadre de la carte et la lecture du fichier AIS. Un test vérifie que les réglages sont ceux d'origine.
+
+### Marge d'erreur (rééchantillonnage)
+Refaire le calcul des milliers de fois avec des navires tirés au sort, pour voir de combien le résultat bouge.
+- **Où :** `amerique_doute.py` (`doute`, `TIRAGES`)
+- **Piège :** Pourquoi tirer des navires au sort, et pas des essais ?
+- **Réponse :** Le même navire sert jusqu'à trois fois : à 1, 3 et 6 heures. Ces essais se ressemblent. Les tirer séparément me ferait croire que j'ai plus de preuves que je n'en ai.
 
 ### Journée de réglage et journée de vérification
 On règle le programme sur une journée, puis on le juge sur d'autres, jamais utilisées pour le régler.
