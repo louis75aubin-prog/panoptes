@@ -15,6 +15,12 @@ const NATURAL_EARTH = {
   licence: "Domaine public",
   modifications: "tracés simplifiés",
 };
+const NASA = {
+  source: "NASA Earth Observatory, Blue Marble: Next Generation (2004)",
+  adresse: "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/",
+  licence: "Utilisation libre, source citée",
+  modifications: "assemblée en images plus grandes, un peu assombrie ; servie à l'origine par GIBS, le service d'images de la NASA",
+};
 
 function ligne(cellules) {
   const tr = document.createElement("tr");
@@ -297,6 +303,7 @@ if (reponse.ok) {
 
   const sources = [
     ...Object.entries(journee.sources).map(([cle, fiche]) => [NOMS[cle] ?? fiche.nom ?? cle, fiche]),
+    ["Image satellite de la Terre", NASA],
     ["Terres, frontières et noms", NATURAL_EARTH],
   ];
   document.getElementById("sources").append(

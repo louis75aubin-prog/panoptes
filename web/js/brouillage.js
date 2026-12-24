@@ -120,7 +120,7 @@ export const couches = (couleur) => [
     id: "gps-gris",
     type: "fill",
     source: "gps_gris",
-    paint: { "fill-color": couleur("gris"), "fill-opacity": 0.12 },
+    paint: { "fill-color": couleur("gris"), "fill-opacity": 0.28 },
   },
   {
     id: "brouillage",

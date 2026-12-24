@@ -74,7 +74,7 @@ def verifier_le_site(site: Path) -> list[str]:
             problemes.append(f"{nom} : ce n'est pas un fichier de page")
         if chemin.stat().st_size > LOURD:
             problemes.append(f"{nom} : trop lourd")
-        if chemin.suffix in (".bin", ".jpg"):
+        if chemin.suffix in (".bin", ".jpg", ".webp"):
             continue
         texte = chemin.read_text("utf-8")
         problemes += [f"{nom} : contient {quoi}" for quoi in secrets(texte, cles)]

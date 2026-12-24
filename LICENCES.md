@@ -19,6 +19,7 @@ Le site est gratuit, sans publicité et **non commercial** : Global Fishing Watc
 | `cables_openstreetmap.geojson` | [© les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | découpé, simplifié à 500 m, eaux néerlandaises retirées |
 | `cables_eaux_masquees.geojson` | [Marine Regions](https://www.marineregions.org/), Flanders Marine Institute | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | contour simplifié à 1 km |
 | `fond/*.geojson` | [Natural Earth](https://www.naturalearthdata.com/) | domaine public | simplifié, noms en français |
+| `fond/satellite/*` | [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), image « Blue Marble: Next Generation » de 2004, servie par [GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | [utilisation libre, source citée](https://www.nasa.gov/nasa-brand-center/images-and-media/) | tuiles regroupées par quatre et recompressées |
 | `journee.json` | toutes les sources de ce tableau, et [xView3-SAR](https://iuu.xview.us/) pour les résultats de l'IA | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) pour l'IA, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) pour le GPS | nombres et textes calculés par Panoptès ; aucune étiquette de xView3 |
 
 - **ODbL** : le site contient des informations d'adsb.lol et d'OpenStreetMap, disponibles ici sous l'Open Database License.

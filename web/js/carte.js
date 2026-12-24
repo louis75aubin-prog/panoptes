@@ -11,6 +11,7 @@ import { creerFiche, SOURCES_CABLES, texteAvion, texteCable, texteNavire, texteP
 import { creerFrise, heure } from "./frise.js";
 import { couches as couchesDesOrigines, resumer as resumerOrigines, texteDeLaZone } from "./origine.js";
 import { COUCHE as COUCHE_NON_VUS, creerNonVus, croix, resumer as resumerPositions, SOURCES as SOURCES_NON_VUS, texteNonVu } from "./positions.js";
+import { couches as couchesDuSatellite, lireLeSatellite, sources as sourcesDuSatellite } from "./satellite.js";
 
 // Les couleurs sont écrites une seule fois, dans style.css.
 const couleur = (nom) => getComputedStyle(document.documentElement).getPropertyValue(`--${nom}`).trim();
@@ -37,7 +38,7 @@ const VUES = {
 const DEMO_VUE = "panoptes-demo-vue"; // la démo se lance à la première visite seulement
 const ZONE_PAR_DEFAUT = { center: [20, 44], zoom: 2.4 };
 const SANS_MARGE = { top: 0, left: 0, right: 0, bottom: 0 };
-const CREDITS_MS = 5000; // sur un petit écran, les crédits se replient ensuite ; le bouton « i » les rouvre
+const TERRE_MAX_MS = 2500; // l'image satellite met trop de temps : on montre la carte sans l'attendre
 const ZOOM_DE_LA_CARTE = 9; // au-delà, le trait de côte simplifié serait faux
 
 // --- Style de la carte ---
@@ -79,7 +80,7 @@ function points(id, source, nomCouleur, avecAis) {
   };
 }
 
-function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAilleurs, annee) {
+function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAilleurs, annee, satellite) {
   const nomsDe = (genre, rangMax, peinture, disposition) => ({
     id: `noms-${genre}`,
     type: "symbol",
@@ -87,7 +88,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
     // Les petits pays n'ont leur nom que lorsqu'on s'approche.
     filter: ["all", ["==", ["get", "genre"], genre], ["<=", ["get", "rang"], rangMax]],
     layout: { "text-field": ["get", "nom"], "text-font": POLICE, "text-max-width": 7, ...disposition },
-    paint: { "text-halo-width": 1.2, ...peinture },
+    paint: { "text-halo-width": 1.5, ...peinture },
   });
 
   return {
@@ -99,6 +100,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
       "atmosphere-blend": selonZoom(0, 0.7, 5, 0.4, 7, 0),
     },
     sources: {
+      ...sourcesDuSatellite(satellite),
       terre: geojson("fond/terre", "Natural Earth"),
       lacs: geojson("fond/lacs"),
       frontieres: geojson("fond/frontieres"),
@@ -135,6 +137,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
         source: "terre",
         paint: { "line-color": couleur("cote"), "line-width": 0.8 },
       },
+      ...couchesDuSatellite(satellite),
       ...[false, true].map((contestee) => ({
         id: contestee ? "frontieres-contestees" : "frontieres",
         type: "line",
@@ -147,7 +150,7 @@ function styleDeLaCarte(avecNavires, avecPanoptes, avecGps, avecOrigines, avecAi
         },
       })),
       ...couchesDuBrouillage(couleur),
-      { id: "gris", type: "fill", source: "gris", paint: { "fill-color": couleur("gris"), "fill-opacity": 0.16 } },
+      { id: "gris", type: "fill", source: "gris", paint: { "fill-color": couleur("gris"), "fill-opacity": 0.2 } },
       { id: "gris-rayures", type: "fill", source: "gris", paint: { "fill-pattern": "hachures-ciel", "fill-opacity": 0.4 } },
       {
         id: "gris-mer",
@@ -430,15 +433,35 @@ function laTerreDAbord(style, continents) {
     );
 }
 
-/** Dès que les continents sont dessinés. */
+/** Dès que les continents sont dessinés, avec leur image satellite si elle arrive à temps. */
 function quandLaTerreEstDessinee(carte) {
+  const debut = Date.now();
+  const prete = (nom) => carte.getSource(nom) && carte.isSourceLoaded(nom);
   return new Promise((suite) => {
-    carte.on("render", function regarder() {
-      if (!carte.getSource("terre") || !carte.isSourceLoaded("terre")) return;
+    carte.on("render", regarder);
+    const minuteur = setInterval(regarder, 250); // une image absente ne redessine rien : on regarde aussi l'heure
+    function regarder() {
+      if (!prete("terre")) return;
+      const image = carte.getSource("satellite-monde");
+      if (image && !prete("satellite-monde") && Date.now() - debut < TERRE_MAX_MS) return;
       carte.off("render", regarder);
+      clearInterval(minuteur);
       suite();
-    });
+    }
   });
+}
+
+/** Sur un petit écran, les crédits attendent derrière le bouton « i » : MapLibre les ouvre tout seul, et ils cachaient la carte. */
+function replierLesCredits() {
+  const credits = document.querySelector(".maplibregl-ctrl-attrib");
+  let petit = false;
+  const replier = () => {
+    const avant = petit;
+    petit = credits.classList.contains("maplibregl-compact");
+    if (petit && !avant) credits.classList.remove("maplibregl-compact-show"); // ensuite, c'est la personne qui les ouvre
+  };
+  replier();
+  new MutationObserver(replier).observe(credits, { attributeFilter: ["class"] });
 }
 
 async function demarrer() {
@@ -447,6 +470,7 @@ async function demarrer() {
   const directe = vueDeLAdresse() ?? (demoDejaVue() ? "disparus" : null);
   if (directe) document.body.dataset.vue = directe;
   const fonds = Promise.all(["terre", "lacs"].map((nom) => lireLaCouche(`donnees/fond/${nom}.geojson`)));
+  const image = lireLeSatellite();
   fonds.catch(() => {}); // l'erreur est traitée plus bas : si la journée manque aussi, c'est elle qu'il faut dire
   const [reponse, recit] = await Promise.all([fetch("donnees/journee.json"), lireLaDemo()]);
   if (!reponse.ok) {
@@ -455,7 +479,7 @@ async function demarrer() {
   const journee = await reponse.json();
   remplirLePanneau(journee);
 
-  const style = styleDeLaCarte(Boolean(journee.navires), Boolean(journee.panoptes), Boolean(journee.gps), Boolean(journee.gps?.origines), Boolean(journee.ailleurs), journee.jour.slice(0, 4));
+  const style = styleDeLaCarte(Boolean(journee.navires), Boolean(journee.panoptes), Boolean(journee.gps), Boolean(journee.gps?.origines), Boolean(journee.ailleurs), journee.jour.slice(0, 4), await image);
   const [terre, lacs] = await fonds;
   const remplirLeReste = laTerreDAbord(style, { terre, lacs });
   const carte = new Carte({
@@ -476,7 +500,8 @@ async function demarrer() {
     .then(() => remplirLeReste(carte)); // après le fondu, pour ne pas le faire saccader
   carte.touchZoomRotate.disableRotation();
   carte.addControl(new NavigationControl({ showCompass: false }), "top-right");
-  carte.addControl(new AttributionControl(), "bottom-right"); // repliées toutes seules sur un petit écran
+  carte.addControl(new AttributionControl(), "bottom-right");
+  replierLesCredits();
   carte.on("error", (e) => console.error(e.error ?? e));
   carte.setMissingStyleImageResolver((id) => {
     const [nom, sens] = id.split("-");
@@ -564,14 +589,6 @@ async function demarrer() {
     enquetes.fermer();
   };
 
-  let repli = null;
-  function montrerLesCredits(duree) {
-    clearTimeout(repli);
-    const credits = document.querySelector(".maplibregl-ctrl-attrib.maplibregl-compact"); // absent sur un grand écran
-    credits?.classList.add("maplibregl-compact-show");
-    if (duree) repli = setTimeout(() => credits?.classList.remove("maplibregl-compact-show"), duree);
-  }
-
   function choisirLaVue(nom, { surPlace = false } = {}) {
     if (nom === "image" && !journee.panoptes?.length) nom = "disparus";
     if (demo?.arreter()) feuille.actualiser(); // la place du bas revient au panneau
@@ -587,7 +604,6 @@ async function demarrer() {
     if (nom === "image") feuille.poser("milieu"); // le lien vers le satellite doit se voir sans rien toucher
     if (surPlace) cadre = null;
     else cadrerLaVue(nom);
-    montrerLesCredits(CREDITS_MS);
   }
   function cadrerLaVue(nom) {
     if (LIMITES[nom]?.length) cadrer(autour(LIMITES[nom]));
@@ -612,7 +628,6 @@ async function demarrer() {
     fermerTout();
     document.body.dataset.vue = "demo";
     dessiner();
-    montrerLesCredits(); // l'image radar et l'AIS viennent d'ailleurs : leurs noms restent visibles
     carte.setMaxZoom(ZOOM_MAX);
     carte.resize();
     demo.jouer();

@@ -30,6 +30,7 @@ export function creerFeuille(quandLaPlaceChange) {
   function poser(nouveau) {
     niveau = nouveau;
     panneau.classList.toggle("bas", niveau === "bas");
+    document.body.dataset.panneau = niveau;
     if (glisse.matches && niveau === "bas") contenu.scrollTop = 0;
     poignee.setAttribute("aria-expanded", String(niveau !== "bas"));
     const hauteur = hauteurs()[niveau];

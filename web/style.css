@@ -53,10 +53,10 @@
   --espace: #000000;
   --mer: #10212f;
   --mer-claire: #24506b;
-  --mer-nom: #7d9db3;
+  --mer-nom: #a8c8de;
   --terre: #2c2c2e;
-  --terre-nom: #d1d1d6;
-  --cote: #636366;
+  --terre-nom: #f2f2f7;
+  --cote: #8e8e93;
   --gris: #aeaeb2;
   --avion: #ffffff;
   --navire: #64d2ff;
@@ -916,6 +916,10 @@ svg.trait {
 .maplibregl-ctrl-attrib a {
   color: inherit;
 }
+/* Ouverts, le « i » qui les referme était noir sur noir. */
+.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+  background-color: rgb(255 255 255 / 0.5);
+}
 .maplibregl-ctrl-group {
   overflow: hidden;
   border-radius: var(--radius-md);
@@ -1170,12 +1174,25 @@ tbody tr:last-child td {
   .heures {
     display: none;
   }
-  /* Les crédits restent lisibles au-dessus de ce qui couvre le bas de la carte. */
+  /* Le bouton « i » des crédits passe au-dessus de ce qui couvre le bas de la carte. */
   .maplibregl-ctrl-bottom-right {
     bottom: var(--haut, 188px);
   }
   [data-vue="tout"] .maplibregl-ctrl-bottom-right {
     bottom: calc(var(--haut, 188px) + 72px);
+  }
+  /* Au-dessus de la zone à toucher de la poignée, qui prenait les appuis à sa place. */
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+    margin-bottom: 30px;
+  }
+  .maplibregl-ctrl-attrib-button::before {
+    content: "";
+    position: absolute;
+    inset: -14px -10px -6px;
+  }
+  /* Panneau tout en haut : il ne reste qu'une bande de carte, les boutons s'y marchaient dessus. */
+  [data-panneau="haut"] .maplibregl-control-container {
+    visibility: hidden;
   }
 }
 /* Pendant la démo, les crédits passent au-dessus du carton s'il n'y a pas la place à côté. */

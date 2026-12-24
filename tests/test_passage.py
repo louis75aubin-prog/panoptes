@@ -10,7 +10,7 @@ from fnmatch import fnmatchcase
 
 import pytest
 
-from panoptes import config, site_preparer
+from panoptes import config, satellite, site_preparer
 
 WEB = config.RACINE / "web"
 JOURNEE = config.DONNEES / "web" / "journee.json"
@@ -65,22 +65,28 @@ def test_la_carte_s_ouvre_sans_connexion():
       globalThis.fetch = async (r) => { if (!reseau) throw new Error("pas de réseau"); return new Response(cle(r)); };
       (0, eval)(readFileSync("web/sw.js", "utf-8"));
       let attente; ecoute.install({ waitUntil: (p) => (attente = p) }); await attente;
-      reseau = false;
+      const terre = [...garde.keys()].filter((nom) => nom.endsWith(".webp"));
       const demander = (nom, mode = "cors") => new Promise((suite) => {
         ecoute.fetch({ request: { method: "GET", mode, url: ICI + nom }, respondWith: (p) => suite(p.then((r) => r.text(), () => "rien")) });
       });
+      const detail = await demander("donnees/fond/satellite/6/33/19.webp"); // on s'approche une fois avec Internet
+      reseau = false;
       const sorties = {};
       for (const vieille of [false, true]) {
         if (vieille) garde.set(ICI + "prepare-le", new Response("0"));
         sorties[vieille] = [await demander("vendor/maplibre-gl/maplibre-gl-worker.mjs?v=6.23.1"), await demander("donnees/fond/terre.geojson"),
-          await demander("", "navigate"), await demander("inconnue", "navigate"), await demander("inconnu.js")];
+          await demander("", "navigate"), await demander("inconnue", "navigate"), await demander("inconnu.js"),
+          await demander("donnees/fond/satellite/3/4/2.webp"), (await demander("donnees/fond/satellite/6/33/19.webp")) === detail];
       }
-      console.log(JSON.stringify(sorties));
+      console.log(JSON.stringify({ ...sorties, terre }));
     """
     sortie = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True, cwd=config.RACINE)
     ici = "http://essai/panoptes/"
-    attendu = [f"{ici}vendor/maplibre-gl/maplibre-gl-worker.mjs", f"{ici}donnees/fond/terre.geojson", ici, ici, "rien"]
-    assert json.loads(sortie.stdout) == {"false": attendu, "true": attendu}  # mémoire fraîche, puis vieille
+    attendu = [f"{ici}vendor/maplibre-gl/maplibre-gl-worker.mjs", f"{ici}donnees/fond/terre.geojson", ici, ici, "rien", f"{ici}donnees/fond/satellite/3/4/2.webp", True]
+    resultat = json.loads(sortie.stdout)
+    terre = {f"{ici}donnees/fond/satellite/{z}/{x}/{y}.webp" for z, x, y in satellite.toutes_les_tuiles(satellite.lire_les_niveaux()[:1])}
+    assert set(resultat.pop("terre")) == terre  # la Terre entière est gardée d'avance
+    assert resultat == {"false": attendu, "true": attendu}  # mémoire fraîche, puis vieille
 
 
 def test_le_lien_vers_le_satellite():

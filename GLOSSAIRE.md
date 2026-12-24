@@ -349,6 +349,24 @@ Une projection dessine une Terre ronde sur un écran plat ; ici, la carte garde 
 - **Piège :** Pourquoi pas une carte plate classique ?
 - **Réponse :** La projection plate la plus courante sur le web, Mercator, agrandit beaucoup le nord. Le globe évite de croire que la Norvège est géante.
 
+### Image satellite de fond (Blue Marble)
+Une image de la Terre faite par la NASA avec des photos de satellite de 2004, sans nuages, posée sous mes points.
+- **Où :** `satellite.py` (`NASA`, `lire_les_niveaux`), `satellite.js` (`LUMIERE`, `couches`)
+- **Piège :** On voit donc tes bateaux sur l'image satellite ?
+- **Réponse :** Non. Un pixel fait environ 500 m et l'image a vingt ans : c'est un décor. Les navires viennent d'une autre image, celle du radar Sentinel-1.
+
+### Tuile
+Un petit carré d'une grande image, pour ne charger que le morceau de Terre qu'on regarde.
+- **Où :** `satellite.py` (`place`, `tuiles`, `assembler`), `satellite.js` (`tileSize`, `bounds`)
+- **Piège :** Pourquoi ne pas préparer toute la Terre au plus net ?
+- **Réponse :** À chaque niveau de zoom, il y a quatre fois plus de tuiles. Je garde le niveau le plus net pour mes zones seulement : 581 images au lieu de plus de 16 000.
+
+### Crédits d'une carte
+Le nom de ceux qui ont fait les données, qu'il faut laisser visible ou facile à trouver.
+- **Où :** `carte.js` (`replierLesCredits`), `sources.js` (`NASA`)
+- **Piège :** Tu as enlevé la boîte des crédits sur iPhone. Tu respectes encore les licences ?
+- **Réponse :** Oui. Elle ne s'ouvre plus toute seule, mais le bouton « i » la montre, et les sources sont écrites dans « Tout voir » et dans « Sources et limites ».
+
 ## Câbles
 
 ### Câble télécom et câble électrique

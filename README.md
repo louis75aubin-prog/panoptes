@@ -604,6 +604,7 @@ La démo raconte un des 702 tests de la vérification : un cargo de 120 m, le 29
 ## Ouvrir la carte
 
 ```bash
+.venv/bin/python -m panoptes.satellite     # une seule fois : l'image satellite du fond, 13 Mo, environ 2 min
 .venv/bin/python -m panoptes.carte_exporter 2026-11-24
 .venv/bin/python -m panoptes.serveur
 ```
@@ -613,9 +614,13 @@ les images du satellite SENTINEL-1D. Sans choix, la démo se lance à la premiè
 
 - `carte_exporter` prépare les fichiers du navigateur dans `data/web/` : un fichier d'avions par heure,
   les câbles, le fond de carte et les zones grises.
+- `satellite` prépare le fond : la « Blue Marble » de la NASA, la même Terre que dans Orbitarium, coupée en 581 petites images.
+  C'est un décor de 2004 : aucun navire n'y est repéré. Sans lui, la carte montre les continents dessinés.
+- Les crédits sont repliés derrière le bouton « i », pour ne pas cacher la carte sur un téléphone. Les sources restent écrites
+  dans « Tout voir » et dans « Sources et limites ».
 - Une case de 1° est **grise** si des avions y ont été captés pendant moins de 10 minutes dans la journée.
   Pas de données ne veut pas dire qu'il ne se passe rien.
-- La page est dans `web/` : `carte.js` dessine le globe, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
+- La page est dans `web/` : `carte.js` dessine le globe, `satellite.js` pose l'image de la Terre, `demo.js` raconte la démo, `feuille.js` fait glisser le panneau sur
   téléphone, `fiche.js` écrit la fiche d'un point, `frise.js` gère l'heure, `avions.js` relit les avions.
 - En haut, « Espace | Mer » passe à [Orbitarium](https://github.com/louis75aubin-prog/orbitarium). Les deux sites forment une seule
   appli, avec une seule icône. `web/js/passage.js` et `web/passage.css` sont **les mêmes fichiers dans les deux dépôts** : une
@@ -634,7 +639,7 @@ les images du satellite SENTINEL-1D. Sans choix, la démo se lance à la premiè
 .venv/bin/python -m panoptes.site_preparer --depot    # vérifie les fichiers du dépôt et tout son historique
 ```
 
-Le code va dans Git. Les données préparées (22 Mo) n'y vont **jamais** : elles sont jointes à une « release » GitHub, et
+Le code va dans Git. Les données préparées (35 Mo) n'y vont **jamais** : elles sont jointes à une « release » GitHub, et
 `.github/workflows/publier.yml` assemble les deux. Le programme refuse de continuer s'il trouve :
 
 - une clé, un jeton, un lien signé, une adresse mail ou un chemin de l'ordinateur ;
@@ -676,7 +681,8 @@ Pour changer les données plus tard : `gh release upload donnees data/publicatio
 | [© les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright) | câbles, trait de côte, éoliennes, ponts, routes | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | [xView3-SAR](https://iuu.xview.us/), [Paolo et al., 2022](https://arxiv.org/abs/2206.00897) | étiquettes du match de l'IA | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), non commercial |
 | [Marine Regions](https://www.marineregions.org/), Flanders Marine Institute | limites des eaux masquées | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Natural Earth](https://www.naturalearthdata.com/) | terres | domaine public |
+| [Natural Earth](https://www.naturalearthdata.com/) | terres, si l'image satellite manque | domaine public |
+| [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), Blue Marble: Next Generation, servie par GIBS | image satellite du fond | utilisation libre, source citée |
 
 Chaque fichier de données est accompagné d'une fiche `source.json` : origine, licence, date
 et modifications faites.
