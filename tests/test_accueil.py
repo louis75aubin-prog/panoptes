@@ -109,9 +109,11 @@ def test_la_demo_dure_30_secondes_et_dit_que_c_est_un_test():
     assert sum(e["ms"] for e in recit) == 30_000
     phrases = [e["phrase"] for e in recit]
     assert "Pour ce test, je cache son signal pendant 3 heures." in phrases
-    assert "Réponse du moteur : c'est le point A, à 96 %." in phrases and "c'était bien le point A" in phrases[-1]
+    assert "Réponse du moteur : c'est le point A, à plus de 90 %." in phrases and "c'était bien le point A" in phrases[-1]
     assert all(p.count(". ") == 0 for p in phrases)  # une phrase par étape
-    assert "219 fois sur 226" in recit[-1]["detail"] and "choisi parce qu'il est clair" in recit[-1]["detail"]
+    assert "choisi parce qu'il est clair" in recit[-1]["detail"]
+    # Le score ne vaut que dans ces conditions : elles doivent être dites avec lui.
+    assert "au Danemark, quand le moteur désigne un point en étant sûr à 80 % ou plus, il a raison 219 fois sur 226" in recit[-1]["detail"]
     assert "Test : je connais la réponse" in ACCUEIL and ">Passer<" in ACCUEIL
 
 

@@ -10,7 +10,7 @@ import numpy as np
 import pyarrow as pa
 import pytest
 
-from panoptes import carte_exporter, config, enquete_lancer, enquete_simuler, enquete_valider, traces
+from panoptes import carte_exporter, config, enquete_lancer, enquete_simuler, enquete_valider, gps_juger, traces
 from panoptes.enquete_comparer import Reglages, densite, ligne_droite, longueur_attendue, partager, poids_de_la_taille
 from panoptes.enquete_simuler import CASES, PAS_S, Etats, Exemples, case, etats_a, simuler, vers_degres, vers_km
 
@@ -248,6 +248,16 @@ def test_les_essais_respectent_les_attentes_ecrites_avant():
     assert taux(m["designe_un_point"]) >= attendu["juste_quand_il_designe_un_point_min"]
 
 
+@pytest.mark.skipif(not ESSAIS.exists() or shutil.which("node") is None, reason="essais non lancés ou node absent")
+def test_le_plafond_affiche_est_prouve_par_les_essais():
+    script = f'import {{ PLAFOND }} from "{config.RACINE}/web/js/enquete.js"; console.log(PLAFOND)'
+    plafond = float(subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout)
+    tres_sur = json.loads(ESSAIS.read_text("utf-8"))["tranches"][-1]
+    assert tres_sur["de"] == plafond
+    # Même en comptant la malchance possible, le moteur a raison au moins aussi souvent que la page le dit.
+    assert gps_juger.fourchette(tres_sur["reponses"], tres_sur["justes"])[0] >= plafond
+
+
 # --- Export et page ---
 
 
@@ -288,14 +298,14 @@ def test_les_textes_et_l_animation_de_la_page():
         import * as m from "{config.RACINE}/web/js/enquete.js";
         const pas = [[[0, 0]], [[1, 0]], [[2, 2]]]; // après 0, 10 et 15 minutes
         console.log(JSON.stringify([
-          m.pourcent(0.997), m.pourcent(0.004), m.pourcent(0.8), m.duree(125), m.duree(15),
+          m.pourcent(0.997), m.pourcent(0.91), m.pourcent(0.904), m.pourcent(0.004), m.pourcent(0.8), m.duree(125), m.duree(15),
           m.conclusion({{ reponse: "ne_sait_pas" }}), m.soutien(0.01),
           ...[0, 5, 12.5, 15].map((t) => m.positions(pas, 15, t)[0]),
         ]));
     """
     sortie = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
     assert json.loads(sortie.stdout) == [
-        "plus de 99 %", "moins de 1 %", "80 %", "2 h 05", "15 min",
+        "plus de 90 %", "plus de 90 %", "90 %", "moins de 1 %", "80 %", "2 h 05", "15 min",
         "Je ne sais pas.", "1 bateau imaginaire sur 100 arrive à moins de 5 km.",
         [0, 0], [0.5, 0], [1.5, 1], [2, 2],
     ]  # fmt: skip

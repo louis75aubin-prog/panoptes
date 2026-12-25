@@ -799,6 +799,12 @@ Vérifier que les probabilités disent vrai : parmi les réponses « à 80 % »,
 - **Piège :** Un programme peut-il être bien calibré et inutile ?
 - **Réponse :** Oui, s'il répond toujours « 50 % ». Il faut donc regarder les deux. Ici, il a raison 555 fois sur 702, et quand il annonce 80 % en moyenne, il a raison 99 fois sur 124.
 
+### Plafond de certitude
+Le plus grand pourcentage que la page accepte d'afficher : au-delà, elle écrit seulement « plus de 90 % ».
+- **Où :** `enquete.js` (`PLAFOND`, `pourcent`)
+- **Piège :** Au-dessus de 99 %, ton moteur a eu raison 184 fois sur 184. Pourquoi ne pas écrire « plus de 99 % » ?
+- **Réponse :** 184 essais sans erreur ne prouvent pas 99 % : la vraie réussite pourrait être de 98 %. Et pour « aucun de mes points », les essais ne garantissent que 90 %. J'affiche ce que je peux prouver.
+
 ### Test hors du domaine
 Essayer un programme dans un endroit qui ne ressemble pas à celui où il a été réglé, sans rien changer.
 - **Où :** `amerique.py` (`s_installer`, `tester`), `los_angeles.toml` (`attendu`)
@@ -961,7 +967,7 @@ La démo refait toute la vérification avec les mêmes tirages au hasard, pour r
 Montrer un cas parce qu'il est clair, ce qui trompe si on ne le dit pas.
 - **Où :** `demo.toml` (`navire`), `demo.js` (`etapes`)
 - **Piège :** Tu as montré un cas où ton moteur a raison : c'est de la triche ?
-- **Réponse :** Ce le serait si je le cachais. La démo dit que l'exemple est choisi, et donne le vrai score juste à côté : 219 bonnes réponses sur 226 quand le moteur désigne un point.
+- **Réponse :** Ce le serait si je le cachais. La démo dit que l'exemple est choisi, et donne le vrai score juste à côté : 219 bonnes réponses sur 226, au Danemark, quand le moteur désigne un point en étant sûr à 80 % ou plus.
 
 ### Réduire une image par le maximum
 Pour rétrécir l'image radar, je garde le pixel le plus brillant de chaque petit carré.

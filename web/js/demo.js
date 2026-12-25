@@ -38,8 +38,8 @@ export function etapes(d) {
       ms: 4000,
       phrase: `Vraie réponse, en blanc : c'était ${juste ? "bien " : ""}le point ${d.vrai}.`,
       detail:
-        `Test du ${jour}, choisi parce qu'il est clair. En tout, quand le moteur désigne un point, il a raison ` +
-        `${d.essais.justes} fois sur ${d.essais.reponses}.`,
+        `Test du ${jour}, choisi parce qu'il est clair. En tout, au Danemark, quand le moteur désigne un point ` +
+        `en étant sûr à 80 % ou plus, il a raison ${d.essais.justes} fois sur ${d.essais.reponses}.`,
     },
   ];
 }

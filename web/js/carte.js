@@ -455,7 +455,11 @@ function remplirLePanneau(journee) {
   ecrire("phrase-enquetes", combien ? `${silencieux} quand le satellite est passé : où sont-ils ?` : "Aucune enquête ce jour-là.");
   const essais = enquetes?.essais?.designe_un_point;
   if (essais) {
-    ecrire("essais-enquetes", `Testé sur des navires connus : quand je désigne un point, j'ai raison ${essais.justes} fois sur ${essais.reponses}.`);
+    ecrire(
+      "essais-enquetes",
+      "Testé au Danemark sur des navires connus : quand je désigne un point en étant sûr à 80 % ou plus, " +
+        `j'ai raison ${essais.justes} fois sur ${essais.reponses}.`,
+    );
   }
 
   ecrire("phrase-gps", gps ? "En rouge, trop d'avions perdent leur GPS pour que ce soit un hasard." : "Pas de mesure du GPS ce jour-là.");

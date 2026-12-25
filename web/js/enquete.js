@@ -21,10 +21,17 @@ export const TYPES_NAVIRES = {
 };
 const GROUPES = { point: "Un point désigné", ne_sait_pas: "Je ne sais pas", aucun: "Aucun de mes points" };
 
+/**
+ * Au-delà, la page dit seulement « plus de 90 % ». Au Danemark, quand le moteur annonce 90 % ou plus, il a raison
+ * 353 fois sur 362. Trop peu d'essais pour promettre davantage : voir « Le plafond » dans le README.
+ */
+export const PLAFOND = 0.9;
+
 /** Jamais « 0 % » ni « 100 % » : le moteur n'est jamais certain. */
 export function pourcent(p) {
   if (p < 0.01) return "moins de 1 %";
-  return p > 0.99 ? "plus de 99 %" : `${Math.round(p * 100)} %`;
+  const arrondi = Math.round(p * 100);
+  return arrondi > PLAFOND * 100 ? `plus de ${PLAFOND * 100} %` : `${arrondi} %`;
 }
 
 /** Des espaces insécables, pour ne pas couper « 5 h 56 » ou « 40 km » en fin de ligne. */
@@ -270,7 +277,7 @@ export function creerEnquetes(carte, enquetes, essais, { feuille, cadrer, quandO
     ecrireDans(
       "enquete-essais",
       essais
-        ? `Dans mes essais, quand le moteur désignait un point à 80 % ou plus, il avait raison ${essais.justes} fois sur ${essais.reponses}.`
+        ? `Dans mes essais au Danemark, quand le moteur désignait un point à 80 % ou plus, il avait raison ${essais.justes} fois sur ${essais.reponses}.`
         : "",
     );
   }

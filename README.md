@@ -462,6 +462,11 @@ que les navires qui avaient bien leur point.
 - **« 80 % » est-il juste 8 fois sur 10 ?** Oui : pour les réponses entre 70 et 90 %, il annonce 80 % en moyenne et il a
   raison 99 fois sur 124, soit 80 %.
 - **Quand il désigne un point à 80 % ou plus**, il a raison 219 fois sur 226.
+- **Le plafond : la page ne dit jamais mieux que « plus de 90 % ».** Quand le moteur annonce 90 % ou plus, il a raison 353
+  fois sur 362. Au-dessus de 99 %, il a eu raison 184 fois sur 184, mais c'est trop peu pour promettre 99 % : avec 160
+  navires, sa vraie réussite pourrait n'être que de 98 %. Et quand il répond « aucun de mes points », il se trompe un peu
+  plus : 156 sur 161 à partir de 90 %, soit au moins 90 % en comptant chaque navire une seule fois. 90 % est le plus haut
+  chiffre rond qui tient pour les deux réponses.
 - **Si le vrai point est retiré de l'image**, il en accuse un autre 6 fois sur 213.
 - Sans les navires à passagers, dont les trajets se répètent chaque jour, le résultat est presque le même : 502 bonnes
   réponses sur 639.
@@ -696,8 +701,8 @@ La démo raconte un des 702 tests de la vérification : un cargo de 120 m, le 29
 
 - **C'est le vrai test.** Le programme refait toute la vérification avec le même hasard. S'il ne retrouve pas exactement
   555 bonnes réponses sur 702, il s'arrête. Le moteur n'a pas été modifié.
-- **L'exemple est choisi.** Je l'ai pris parce qu'il est clair, et la démo le dit. Elle donne aussi le vrai score : quand le
-  moteur désigne un point, il a raison 219 fois sur 226.
+- **L'exemple est choisi.** Je l'ai pris parce qu'il est clair, et la démo le dit. Elle donne aussi le vrai score : au
+  Danemark, quand le moteur désigne un point en étant sûr à 80 % ou plus, il a raison 219 fois sur 226.
 - **Le navire n'est pas nommé.** Seuls un type (cargo), une longueur arrondie et un trajet sont publiés.
 
 ## Ouvrir la carte
